@@ -2837,7 +2837,7 @@ function renderSuperAdminOverview() {
       <div class="hero-meta">${ico('shield','ico-sm')}<span>PGDM 2027–29 Intake</span><i></i><span>4 Campuses Active</span><i></i><span>All timestamps in IST</span></div>
     </div></section>
     <div class="grid g-5 keep-2 mb-3">
-      <button type="button" class="kpi" data-act="go" data-val="adm-apps"><span class="kpi-ico" style="background:#E6F7F1;color:#00857C">${ico('users')}</span><div><div class="kpi-val">${DB.applications.length}</div><div class="kpi-lbl"> Total Applications</div></div></button>
+      <button type="button" class="kpi" data-act="go" data-val="adm-apps"><span class="kpi-ico" style="background:#E6F7F1;color:#00857C">${ico('users')}</span><div><div class="kpi-val">${DB.applications.length}</div><div class="kpi-lbl">Admission Applications</div></div></button>
       <button type="button" class="kpi" data-act="adm-kpi-new" style="${S.admShowNewApps ? 'border-color:#D97706' : ''}"><span class="kpi-ico" style="background:#FFF6E8;color:#D97706">${ico('plus')}</span><div><div class="kpi-val">${todayPreview.applications.length}</div><div class="kpi-lbl">New Applications</div></div></button>
       <button type="button" class="kpi" data-act="go" data-val="allocation"><span class="kpi-ico" style="background:#FFF6E8;color:#F39200">${ico('userCheck')}</span><div><div class="kpi-val">${pendingAlloc.length}</div><div class="kpi-lbl">Pending Allocation</div></div></button>
       <button type="button" class="kpi" data-act="go" data-val="students"><span class="kpi-ico" style="background:#E6F7F1;color:#00685E">${ico('grad')}</span><div><div class="kpi-val">${DB.academicStudents.length}</div><div class="kpi-lbl">Academic Roster</div></div></button>
@@ -3026,18 +3026,18 @@ function getAdmStats() {
 function getTodayApplicationsPreview() {
   const today = todayIST();
   const applications = DB.applications.filter(a => a.submittedAt && new Date(a.submittedAt).toLocaleDateString('en-CA', { timeZone: IST_TZ }) === today);
-  if (applications.length) return { applications, isSample: false };
+  if (applications.length) return { applications, isPreview: false };
   const now = Date.now();
-  return { isSample: true, applications: [
-    { id: 'SAMPLE-APP-001', name: 'Aarav Mehta', city: 'Pune', submittedAt: new Date(now - 12 * 60000).toISOString(), status: 'Applied' },
-    { id: 'SAMPLE-APP-002', name: 'Mira Shah', city: 'Mumbai', submittedAt: new Date(now - 38 * 60000).toISOString(), status: 'Applied' },
-    { id: 'SAMPLE-APP-003', name: 'Kabir Nair', city: 'Bengaluru', submittedAt: new Date(now - 74 * 60000).toISOString(), status: 'Applied' }
+  return { isPreview: true, applications: [
+    { id: 'ISBM-2027-EX-001', name: 'Aarav Mehta', city: 'Pune', campus: 'Pune (Nande)', graduation: 'BBA', pct10: 88, pct12: 86, gradPct: 81, exam: 'CAT', score: '82.4%ile', examPct: 82.4, specialization: 'Marketing', submittedAt: new Date(now - 12 * 60000).toISOString(), status: 'Applied' },
+    { id: 'ISBM-2027-EX-002', name: 'Mira Shah', city: 'Mumbai', campus: 'Pune (Nande)', graduation: 'B.Com', pct10: 91, pct12: 89, gradPct: 84, exam: 'XAT', score: '85.1%ile', examPct: 85.1, specialization: 'Finance', submittedAt: new Date(now - 38 * 60000).toISOString(), status: 'Applied' },
+    { id: 'ISBM-2027-EX-003', name: 'Kabir Nair', city: 'Bengaluru', campus: 'Bangalore', graduation: 'B.Tech', pct10: 87, pct12: 85, gradPct: 79, exam: 'CMAT', score: '88.0%ile', examPct: 88, specialization: 'Business Analytics', submittedAt: new Date(now - 74 * 60000).toISOString(), status: 'Applied' }
   ] };
 }
 function renderTodayApplicationsPanel(preview) {
   return `<section id="adm-new-apps" class="adm-card mb-3">
     <div class="between mb-2">
-      <div><h3 class="adm-card-title">New Applications</h3><p class="adm-card-sub">${preview.isSample ? '' : `${preview.applications.length} application(s) submitted today.`}</p></div>
+      <div><h3 class="adm-card-title">New Applications</h3><p class="adm-card-sub">${preview.isPreview ? 'Preview entries only — these records are not saved.' : `${preview.applications.length} application(s) submitted today.`}</p></div>
       <button type="button" class="btn btn-sm" data-act="adm-close-newapps" aria-label="Close new applications">${ico('x','ico-sm')}Close</button>
     </div>
     <div class="grid g-3">
@@ -3170,7 +3170,10 @@ function renderAdmDashboard() {
 function renderAdmApplications() {
   const effectiveMode = S.admListMode;
   const q = S.admSearch.trim().toLowerCase();
-  const filtered = DB.applications.filter(a => {
+  const todayPreview = getTodayApplicationsPreview();
+  const previewApplications = todayPreview.isPreview ? todayPreview.applications.map(a => ({ ...a, isPreview: true })) : [];
+  const allApplications = [...DB.applications, ...previewApplications];
+  const filtered = allApplications.filter(a => {
     const okQ = !q || a.name.toLowerCase().includes(q);
     const okC = S.admCity === 'All' || a.city === S.admCity;
     const okSp = S.admSpec === 'All' || normBranch(a.specialization) === normBranch(S.admSpec);
@@ -3192,7 +3195,7 @@ function renderAdmApplications() {
     <div class="between gap-3">
       <div>
         <h3 class="adm-card-title">${heading}</h3>
-        <p class="adm-card-sub">Showing ${filtered.length} of ${DB.applications.length} records</p>
+        <p class="adm-card-sub">Showing ${filtered.length} records · ${DB.applications.length} saved${previewApplications.length ? ` · ${previewApplications.length} preview entries` : ''}</p>
       </div>
       <div class="adm-search-wrap">
         ${ico('search', 'ico-sm')}
@@ -3235,8 +3238,9 @@ function renderAdmApplications() {
         <tbody>
           ${filtered.length ? filtered.map(a => `<tr>
             <td>
-              <button type="button" class="btn-ghost" style="padding:0;font-weight:600;color:#00857C;text-align:left" title="Print or save application as PDF" data-act="adm-pdf" data-val="${esc(a.id)}">${esc(a.name)}</button>
+              ${a.isPreview ? `<b style="color:#00857C">${esc(a.name)}</b>` : `<button type="button" class="btn-ghost" style="padding:0;font-weight:600;color:#00857C;text-align:left" title="Print or save application as PDF" data-act="adm-pdf" data-val="${esc(a.id)}">${esc(a.name)}</button>`}
               <div class="xs" style="color:#94a3b8">${esc(a.id)}</div>
+              ${a.isPreview ? '<span class="badge b-orange" style="font-size:10px">Preview</span>' : ''}
               <div class="xs" style="color:#64748b">Submitted: ${fmtISTDateTime(a.submittedAt)}</div>
               <button type="button" class="btn-ghost" style="padding:0;font-size:11px;font-weight:600;color:#00857C;margin-top:2px" data-act="adm-jpg" data-val="${esc(a.id)}">Download JPG</button>
             </td>
@@ -3246,7 +3250,7 @@ function renderAdmApplications() {
             <td class="xs"><b style="color:#333333">${esc(a.exam)}</b> <span style="color:#64748b">(${esc(a.score)}${a.examPct != null && a.examPct !== '' ? ` · ${a.examPct}%` : ''})</span></td>
             <td class="xs" style="font-weight:500;color:#00857C">${esc(a.specialization)}</td>
             <td>
-              <div class="adm-status-tray">${ADM_STATUSES.map(st => `<button type="button" class="${a.status===st?(st==='Selected'?'on-sel':'on-oth'):''}" data-act="adm-set-status" data-id="${esc(a.id)}" data-val="${st}">${st}</button>`).join('')}</div>
+              ${a.isPreview ? '<span class="badge b-orange">Preview only</span>' : `<div class="adm-status-tray">${ADM_STATUSES.map(st => `<button type="button" class="${a.status===st?(st==='Selected'?'on-sel':'on-oth'):''}" data-act="adm-set-status" data-id="${esc(a.id)}" data-val="${st}">${st}</button>`).join('')}</div>`}
               ${allocInline(a)}
             </td>
           </tr>`).join('') : `<tr><td colspan="7" class="small" style="text-align:center;padding:24px">No matching applications found.</td></tr>`}
@@ -3258,8 +3262,9 @@ function renderAdmApplications() {
       ${filtered.length ? filtered.map(a => `<div class="adm-mob-card">
         <div class="between" style="align-items:flex-start;flex-wrap:nowrap">
           <div>
-            <button type="button" class="btn-ghost" style="padding:0;font-weight:700;font-size:14px;color:#00857C;text-align:left" data-act="adm-pdf" data-val="${esc(a.id)}">${esc(a.name)}</button>
+            ${a.isPreview ? `<b style="color:#00857C">${esc(a.name)}</b>` : `<button type="button" class="btn-ghost" style="padding:0;font-weight:700;font-size:14px;color:#00857C;text-align:left" data-act="adm-pdf" data-val="${esc(a.id)}">${esc(a.name)}</button>`}
             <div class="xs">${esc(a.id)}</div>
+            ${a.isPreview ? '<span class="badge b-orange" style="font-size:10px">Preview only</span>' : ''}
             <div class="xs">Submitted: ${fmtISTDateTime(a.submittedAt)}</div>
             <button type="button" class="btn-ghost" style="padding:0;font-size:11px;font-weight:600;color:#00857C" data-act="adm-jpg" data-val="${esc(a.id)}">Download JPG</button>
           </div>
@@ -3270,9 +3275,7 @@ function renderAdmApplications() {
           <div><span class="muted">Campus City</span><div style="font-weight:500;color:#00685E">${esc(a.campus)}</div></div>
         </div>
         <div class="xs" style="color:#475569">${esc(a.graduation)} (${a.pct10}% / ${a.pct12}% / ${a.gradPct}%) · ${esc(a.exam)} ${esc(a.score)}${a.examPct != null && a.examPct !== '' ? ` · ${a.examPct}% marks` : ''}</div>
-        <div class="flex flex-wrap gap-1">
-          ${ADM_STATUSES.map(st => `<button type="button" class="${a.status===st?'adm-pill-teal':'adm-pill-white'}" data-act="adm-set-status" data-id="${esc(a.id)}" data-val="${st}">${st}</button>`).join('')}
-        </div>
+        ${a.isPreview ? '' : `<div class="flex flex-wrap gap-1">${ADM_STATUSES.map(st => `<button type="button" class="${a.status===st?'adm-pill-teal':'adm-pill-white'}" data-act="adm-set-status" data-id="${esc(a.id)}" data-val="${st}">${st}</button>`).join('')}</div>`}
         ${allocInline(a)}
       </div>`).join('') : `<p class="small" style="text-align:center;padding:18px">No matching applications found.</p>`}
     </div>
@@ -6113,7 +6116,7 @@ document.addEventListener('click', (e) => {
       S.admForm[el.dataset.k] = val; render(); break;
     }
     case 'adm-pdf': { const a = DB.applications.find(x => x.id === val); if (a) downloadAppPdf(a); break; }
-    case 'adm-jpg': { const a = DB.applications.find(x => x.id === val); if (a) downloadAppJpg(a); break; }
+    case 'adm-jpg': { const a = DB.applications.find(x => x.id === val) || getTodayApplicationsPreview().applications.find(x => x.id === val); if (a) downloadAppJpg(a); break; }
     case 'adm-gdpi-city': S.admGdpiCity = val; render(); break;
     case 'toggle-add-slot': S.admShowAddSlot = !S.admShowAddSlot; render(); break;
     case 'gdpi-new-city': {
