@@ -525,7 +525,7 @@ progress.isbm-prog::-moz-progress-bar{background:var(--teal)}
 }
 @media(max-width:760px){
   .g-2,.g-3,.g-4,.g-5,.kanban,.adm-zone-grid,.chart-stat-grid{grid-template-columns:1fr}
-  .g-2.keep-2,.g-4.keep-2{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .g-2.keep-2,.g-4.keep-2,.g-5.keep-2{grid-template-columns:repeat(2,minmax(0,1fr))}
   .date-pill,.user-meta{display:none}
   .user-chip{padding-left:8px;border-left:0}
   .topbar{padding:8px 14px;min-height:60px;gap:8px}
@@ -1304,7 +1304,7 @@ const S = {
 
   // Admission Filters, Dashboard Chart Modes & Form
   admSearch: '', admCity: 'All', admSpec: 'All', admStatus: 'All', admGdpiCity: 'All',
-  admListMode: 'all', admChartMode: 'all', admShowBranchComp: false, admShowGdpiChart: false, admShowGdpiZoneChart: false,
+  admListMode: 'all', admChartMode: 'all', admShowBranchComp: false, admShowGdpiChart: false, admShowGdpiZoneChart: false, admShowNewApps: false,
   admFormError: '', admFormSuccess: '', admEditSlotId: null, admShowAddSlot: false, admSlotCity: 'Delhi', admSlotDate: '2027-03-20', admSlotVenue: 'City Center Hall', admSlotCap: '30', admSlotFaculty: [FACULTY_NAMES[0]],
   admForm: { name: '', city: 'Pune', graduation: 'BBA', pct10: '', pct12: '', gradPct: '', exam: 'CAT', score: '', examPct: '', gdpiScore: '', workExMonths: '0', campus: 'Pune Nande', specialization: 'Marketing', status: 'Applied', photo: null, photoName: '' },
   lastSynced: 'Just now',
@@ -3009,8 +3009,10 @@ function renderSASettings() {
 // ADMISSIONS VIEWS (EXACT MATCH TO Admin.jsx + image_c2a6e1.jpg)
 // ============================================================================
 function getAdmStats() {
+  const today = todayIST();
   return {
     total: DB.applications.length,
+    newToday: DB.applications.filter(a => a.submittedAt && new Date(a.submittedAt).toLocaleDateString('en-CA', { timeZone: IST_TZ }) === today).length,
     appeared: DB.gdpi.reduce((s, g) => s + Number(g.appeared || 0), 0),
     selected: DB.applications.filter(a => a.status === 'Selected').length,
     cities: new Set(DB.gdpi.map(g => g.city)).size
@@ -3018,6 +3020,14 @@ function getAdmStats() {
 }
 function renderAdmDashboard() {
   const st = getAdmStats();
+  const today = todayIST();
+  const todayApplications = DB.applications.filter(a => a.submittedAt && new Date(a.submittedAt).toLocaleDateString('en-CA', { timeZone: IST_TZ }) === today);
+  const isDemoDaily = todayApplications.length === 0;
+  const dailyApplications = isDemoDaily ? [
+    { id: 'DEMO-2027-001', name: 'Aarav Mehta', city: 'Pune', submittedAt: new Date(Date.now() - 12 * 60000).toISOString(), status: 'Applied' },
+    { id: 'DEMO-2027-002', name: 'Mira Shah', city: 'Mumbai', submittedAt: new Date(Date.now() - 38 * 60000).toISOString(), status: 'Applied' },
+    { id: 'DEMO-2027-003', name: 'Kabir Nair', city: 'Bengaluru', submittedAt: new Date(Date.now() - 74 * 60000).toISOString(), status: 'Applied' }
+  ] : todayApplications;
   const specMap = new Map();
   DB.applications
     .filter(a => S.admChartMode === 'all' || (S.admChartMode === 'selected' ? a.status === 'Selected' : a.status !== 'Selected'))
@@ -3055,6 +3065,7 @@ function renderAdmDashboard() {
 
   const kpiCards = [
     { act: 'adm-kpi-total', label: 'Total Applications', val: st.total, accent: '#00857C', bg: '#E6F7F1', icon: 'users', active: false },
+    { act: 'adm-kpi-new', label: isDemoDaily ? 'New Applications Today · Demo' : 'New Applications Today', val: dailyApplications.length, accent: '#D97706', bg: '#FFF6E8', icon: 'plus', active: S.admShowNewApps },
     { act: 'adm-kpi-gdpi', label: 'Appeared for GDPI', val: st.appeared, accent: '#F39200', bg: '#FFF6E8', icon: 'calendar', active: S.admShowGdpiChart },
     { act: 'adm-kpi-selected', label: 'Selected Students', val: st.selected, accent: '#00685E', bg: '#E6F7F1', icon: 'award', active: S.admShowBranchComp },
     { act: 'adm-kpi-cities', label: 'GDPI Cities', val: st.cities, accent: '#38B2A6', bg: '#E8F8F6', icon: 'mapPin', active: S.admShowGdpiZoneChart }
@@ -3066,12 +3077,12 @@ function renderAdmDashboard() {
     mainCard = `<div id="gdpi-city-chart" class="adm-card g-adm-span3">
       <div class="mb-3">
         <h3 class="adm-card-title">GDPI Attendance by City</h3>
-        <p class="adm-card-sub">Students appeared compared with scheduled capacity</p>
+        <p class="adm-card-sub">Students applied and appeared by city</p>
       </div>
       <div class="adm-chart-288">${svgGdpiCityCapacityBar(gdpiCityData)}</div>
       <div class="chart-stat-grid">
         <div><b style="color:#00857C">${totAppeared}</b><span>Total appeared</span></div>
-        <div><b style="color:#475569">${totCap}</b><span>Total scheduled capacity</span></div>
+        <div><b style="color:#475569">${totCap}</b><span>Total applied</span></div>
         <div><b style="color:#D97706">${totRem}</b><span>Seats remaining</span></div>
       </div>
     </div>`;
@@ -3112,6 +3123,16 @@ function renderAdmDashboard() {
     <button type="button" class="btn btn-primary" style="width:100%;padding:10px 14px;border-radius:12px;font-size:12px" data-act="go" data-val="adm-gdpi">Assign Faculty &amp; Manage Calendar</button>
   </div>`;
 
+  const newAppsPanel = S.admShowNewApps ? `<section id="adm-new-apps" class="adm-card mb-3">
+    <div class="between mb-2">
+      <div><h3 class="adm-card-title">New Applications Today</h3><p class="adm-card-sub">${isDemoDaily ? 'Demo data only — these sample applications are not saved.' : `${todayApplications.length} application(s) submitted today.`}</p></div>
+      <button type="button" class="btn btn-sm" data-act="adm-close-newapps" aria-label="Close new applications">${ico('x','ico-sm')}Close</button>
+    </div>
+    <div class="grid g-3">
+      ${dailyApplications.map(a => `<article class="mini-panel flex-col" style="gap:5px"><div class="between"><b style="color:var(--forest)">${esc(a.name)}</b><span class="badge b-teal">${esc(a.status || 'Applied')}</span></div><div class="small">${esc(a.id)} · ${esc(a.city || '—')}</div><div class="xs">Submitted ${fmtISTDateTime(a.submittedAt)}</div></article>`).join('')}
+    </div>
+  </section>` : '';
+
   return `
     <section class="hero">${buildCampusSVG()}<div class="hero-inner">
       <h1>Welcome back! 👋</h1>
@@ -3122,13 +3143,14 @@ function renderAdmDashboard() {
       <a href="https://isbm.ac.in/nande/how-to-apply" target="_blank" rel="noreferrer" style="font-weight:700;color:var(--forest)">Admissions website ↗</a>
       <button type="button" class="btn-ghost btn-xs" data-act="adm-sync">${ico('refresh','ico-sm')}Refresh · ${esc(S.lastSynced)}</button>
     </div>
-    <div class="grid g-4 keep-2 mb-3" style="gap:16px">
+    <div class="grid g-5 keep-2 mb-3" style="gap:16px">
       ${kpiCards.map(c => `<button type="button" class="adm-kpi-h ${c.active ? 'active' : ''}" data-act="${c.act}">
         <span class="adm-kpi-ico" style="background:${c.bg};color:${c.accent}">${ico(c.icon, 'ico-sm')}</span>
         <span class="adm-kpi-lbl">${esc(c.label)}</span>
         <span class="adm-kpi-val">${c.val}</span>
       </button>`).join('')}
     </div>
+    ${newAppsPanel}
     <div class="g-adm-3">${mainCard}${panelsCard}</div>`;
 }
 
@@ -6032,8 +6054,13 @@ document.addEventListener('click', (e) => {
 
     // Admissions
     case 'adm-sync': S.lastSynced = 'Synced ' + fmtISTTime(Date.now()); toast('Admissions summary refreshed (IST).'); render(); break;
+    case 'adm-kpi-new':
+      S.admShowNewApps = !S.admShowNewApps; S.admShowBranchComp = false; S.admShowGdpiChart = false; S.admShowGdpiZoneChart = false; S.admChartMode = 'all'; render();
+      if (S.admShowNewApps) setTimeout(() => document.getElementById('adm-new-apps')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 20);
+      break;
+    case 'adm-close-newapps': S.admShowNewApps = false; render(); break;
     case 'adm-kpi-total':
-      S.admStatus = 'All'; S.admListMode = 'all'; S.admChartMode = 'all';
+      S.admStatus = 'All'; S.admListMode = 'all'; S.admChartMode = 'all'; S.admShowNewApps = false;
       S.admShowBranchComp = false; S.admShowGdpiChart = false; S.admShowGdpiZoneChart = false; S.page = 'adm-dashboard'; render();
       setTimeout(() => document.getElementById('specialization-chart')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 20);
       break;
