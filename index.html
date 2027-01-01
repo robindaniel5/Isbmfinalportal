@@ -1329,7 +1329,7 @@ const S = {
   notesSearch: '', noteFileName: '', noteFileType: '', noteFileData: '', showNoteUpload: false,
   calSelectedDate: '', calSearch: '', showAddEvent: false, calNewEventType: 'Event',
   acadSpecSearch: '',
-  ttViewMode: 'daily', ttWeekOffset: 0, ttMonthOffset: 0, ttMonthSelectedDate: '', ttSearch: '',
+  ttViewMode: 'daily', ttWeekOffset: 0, ttMonthOffset: 0, ttMonthSelectedDate: '', ttSearch: '', ttAdminScope: 'student', ttAdminStudentIdx: 0,
   stuMineOnly: false,
   notesTermFilter: 'all', notesUploaderFilter: 'All', notesSecFilter: 'All', notePreSubj: '',
   calTypeFilter: 'All', facDirSec: 'mine',
@@ -1456,6 +1456,7 @@ function getNavGroups() {
       ]},
       { title: 'Academics', items: [
         ['acad-dashboard', 'Academic Overview', 'school'],
+        ['timetable', 'Timetable', 'clock'],
         ['chair-attendance', 'Attendance Overview', 'clipboard'],
         ['syllabus', 'Syllabus', 'book'],
         ['exams', 'Examinations', 'file'],
@@ -1490,6 +1491,7 @@ function getNavGroups() {
     return [
       { title: 'Academics', items: [
         ['acad-dashboard', 'Dashboard', 'dashboard'],
+        ['timetable', 'Timetable', 'clock'],
         ['chair-attendance', 'Attendance', 'clipboard'],
         ['exams', 'Examinations', 'file'],
         ['results', 'Results', 'grad'],
@@ -2822,6 +2824,7 @@ function renderAssistant() {
 // ============================================================================
 function renderSuperAdminOverview() {
   const pf = getPlFiltered();
+  const todayPreview = getTodayApplicationsPreview();
   const sel = DB.applications.filter(a => a.status === 'Selected');
   const pendingAlloc = sel.filter(a => a.sharedForAllocation && !a.allocatedCampus);
   const allocated = sel.filter(a => !!a.allocatedCampus);
@@ -2833,12 +2836,14 @@ function renderSuperAdminOverview() {
       <p>Full governance across Admissions, Campus Allocation, Academics, Faculty Tasks &amp; Placements.</p>
       <div class="hero-meta">${ico('shield','ico-sm')}<span>PGDM 2027–29 Intake</span><i></i><span>4 Campuses Active</span><i></i><span>All timestamps in IST</span></div>
     </div></section>
-    <div class="grid g-4 keep-2 mb-3">
+    <div class="grid g-5 keep-2 mb-3">
       <button type="button" class="kpi" data-act="go" data-val="adm-apps"><span class="kpi-ico" style="background:#E6F7F1;color:#00857C">${ico('users')}</span><div><div class="kpi-val">${DB.applications.length}</div><div class="kpi-lbl">Admission Applications</div></div></button>
+      <button type="button" class="kpi" data-act="adm-kpi-new" style="${S.admShowNewApps ? 'border-color:#D97706' : ''}"><span class="kpi-ico" style="background:#FFF6E8;color:#D97706">${ico('plus')}</span><div><div class="kpi-val">${todayPreview.applications.length}</div><div class="kpi-lbl">New Applications</div></div></button>
       <button type="button" class="kpi" data-act="go" data-val="allocation"><span class="kpi-ico" style="background:#FFF6E8;color:#F39200">${ico('userCheck')}</span><div><div class="kpi-val">${pendingAlloc.length}</div><div class="kpi-lbl">Pending Allocation</div></div></button>
       <button type="button" class="kpi" data-act="go" data-val="students"><span class="kpi-ico" style="background:#E6F7F1;color:#00685E">${ico('grad')}</span><div><div class="kpi-val">${DB.academicStudents.length}</div><div class="kpi-lbl">Academic Roster</div></div></button>
       <button type="button" class="kpi" data-act="go" data-val="pl-dashboard"><span class="kpi-ico" style="background:#E8F8F6;color:#38B2A6">${ico('briefcase')}</span><div><div class="kpi-val">${pf.kpis.rate}%</div><div class="kpi-lbl">Placement Rate (${pf.kpis.placed}/${pf.kpis.total})</div></div></button>
     </div>
+    ${S.admShowNewApps ? renderTodayApplicationsPanel(todayPreview) : ''}
     <div class="grid g-hero-split">
       <div class="card">
         <div class="between mb-2"><h3>Campus Seat Allocation Status</h3><button type="button" class="btn btn-sm btn-primary" data-act="go" data-val="allocation">Open Allocation Queue ${ico('arrowR','ico-sm')}</button></div>
@@ -3018,16 +3023,32 @@ function getAdmStats() {
     cities: new Set(DB.gdpi.map(g => g.city)).size
   };
 }
+function getTodayApplicationsPreview() {
+  const today = todayIST();
+  const applications = DB.applications.filter(a => a.submittedAt && new Date(a.submittedAt).toLocaleDateString('en-CA', { timeZone: IST_TZ }) === today);
+  if (applications.length) return { applications, isSample: false };
+  const now = Date.now();
+  return { isSample: true, applications: [
+    { id: 'SAMPLE-APP-001', name: 'Aarav Mehta', city: 'Pune', submittedAt: new Date(now - 12 * 60000).toISOString(), status: 'Applied' },
+    { id: 'SAMPLE-APP-002', name: 'Mira Shah', city: 'Mumbai', submittedAt: new Date(now - 38 * 60000).toISOString(), status: 'Applied' },
+    { id: 'SAMPLE-APP-003', name: 'Kabir Nair', city: 'Bengaluru', submittedAt: new Date(now - 74 * 60000).toISOString(), status: 'Applied' }
+  ] };
+}
+function renderTodayApplicationsPanel(preview) {
+  return `<section id="adm-new-apps" class="adm-card mb-3">
+    <div class="between mb-2">
+      <div><h3 class="adm-card-title">New Applications</h3><p class="adm-card-sub">${preview.isSample ? 'Sample entries only — these records are not saved.' : `${preview.applications.length} application(s) submitted today.`}</p></div>
+      <button type="button" class="btn btn-sm" data-act="adm-close-newapps" aria-label="Close new applications">${ico('x','ico-sm')}Close</button>
+    </div>
+    <div class="grid g-3">
+      ${preview.applications.map(a => `<article class="mini-panel flex-col" style="gap:5px"><div class="between"><b style="color:var(--forest)">${esc(a.name)}</b><span class="badge b-teal">${esc(a.status || 'Applied')}</span></div><div class="small">${esc(a.id)} · ${esc(a.city || '—')}</div><div class="xs">Submitted ${fmtISTDateTime(a.submittedAt)}</div></article>`).join('')}
+    </div>
+  </section>`;
+}
 function renderAdmDashboard() {
   const st = getAdmStats();
-  const today = todayIST();
-  const todayApplications = DB.applications.filter(a => a.submittedAt && new Date(a.submittedAt).toLocaleDateString('en-CA', { timeZone: IST_TZ }) === today);
-  const isDemoDaily = todayApplications.length === 0;
-  const dailyApplications = isDemoDaily ? [
-    { id: 'DEMO-2027-001', name: 'Aarav Mehta', city: 'Pune', submittedAt: new Date(Date.now() - 12 * 60000).toISOString(), status: 'Applied' },
-    { id: 'DEMO-2027-002', name: 'Mira Shah', city: 'Mumbai', submittedAt: new Date(Date.now() - 38 * 60000).toISOString(), status: 'Applied' },
-    { id: 'DEMO-2027-003', name: 'Kabir Nair', city: 'Bengaluru', submittedAt: new Date(Date.now() - 74 * 60000).toISOString(), status: 'Applied' }
-  ] : todayApplications;
+  const todayPreview = getTodayApplicationsPreview();
+  const dailyApplications = todayPreview.applications;
   const specMap = new Map();
   DB.applications
     .filter(a => S.admChartMode === 'all' || (S.admChartMode === 'selected' ? a.status === 'Selected' : a.status !== 'Selected'))
@@ -3065,7 +3086,7 @@ function renderAdmDashboard() {
 
   const kpiCards = [
     { act: 'adm-kpi-total', label: 'Total Applications', val: st.total, accent: '#00857C', bg: '#E6F7F1', icon: 'users', active: false },
-    { act: 'adm-kpi-new', label: isDemoDaily ? 'New Applications Today · Demo' : 'New Applications Today', val: dailyApplications.length, accent: '#D97706', bg: '#FFF6E8', icon: 'plus', active: S.admShowNewApps },
+    { act: 'adm-kpi-new', label: 'New Applications', val: dailyApplications.length, accent: '#D97706', bg: '#FFF6E8', icon: 'plus', active: S.admShowNewApps },
     { act: 'adm-kpi-gdpi', label: 'Appeared for GDPI', val: st.appeared, accent: '#F39200', bg: '#FFF6E8', icon: 'calendar', active: S.admShowGdpiChart },
     { act: 'adm-kpi-selected', label: 'Selected Students', val: st.selected, accent: '#00685E', bg: '#E6F7F1', icon: 'award', active: S.admShowBranchComp },
     { act: 'adm-kpi-cities', label: 'GDPI Cities', val: st.cities, accent: '#38B2A6', bg: '#E8F8F6', icon: 'mapPin', active: S.admShowGdpiZoneChart }
@@ -3123,15 +3144,7 @@ function renderAdmDashboard() {
     <button type="button" class="btn btn-primary" style="width:100%;padding:10px 14px;border-radius:12px;font-size:12px" data-act="go" data-val="adm-gdpi">Assign Faculty &amp; Manage Calendar</button>
   </div>`;
 
-  const newAppsPanel = S.admShowNewApps ? `<section id="adm-new-apps" class="adm-card mb-3">
-    <div class="between mb-2">
-      <div><h3 class="adm-card-title">New Applications Today</h3><p class="adm-card-sub">${isDemoDaily ? 'Demo data only — these sample applications are not saved.' : `${todayApplications.length} application(s) submitted today.`}</p></div>
-      <button type="button" class="btn btn-sm" data-act="adm-close-newapps" aria-label="Close new applications">${ico('x','ico-sm')}Close</button>
-    </div>
-    <div class="grid g-3">
-      ${dailyApplications.map(a => `<article class="mini-panel flex-col" style="gap:5px"><div class="between"><b style="color:var(--forest)">${esc(a.name)}</b><span class="badge b-teal">${esc(a.status || 'Applied')}</span></div><div class="small">${esc(a.id)} · ${esc(a.city || '—')}</div><div class="xs">Submitted ${fmtISTDateTime(a.submittedAt)}</div></article>`).join('')}
-    </div>
-  </section>` : '';
+  const newAppsPanel = S.admShowNewApps ? renderTodayApplicationsPanel(todayPreview) : '';
 
   return `
     <section class="hero">${buildCampusSVG()}<div class="hero-inner">
@@ -3777,8 +3790,15 @@ function renderScheduleList(offset, isFac, preview = false) {
 }
 
 function renderTimetable() {
-  const isFac = S.role === 'faculty';
-  const stuIdx = getCurrentStudentIdx();
+  const isAdminView = S.role === 'chair' || S.role === 'superadmin';
+  const isFac = S.role === 'faculty' || (isAdminView && S.ttAdminScope === 'faculty');
+  const stuIdx = isAdminView ? Math.max(0, Math.min(S.ttAdminStudentIdx, DB.academicStudents.length - 1)) : getCurrentStudentIdx();
+  const scopeControls = isAdminView ? `<div class="flex flex-wrap gap-2">
+    <label class="flex gap-2 small">View schedule <select data-act="tt-admin-scope"><option value="student" ${S.ttAdminScope === 'student' ? 'selected' : ''}>Student</option><option value="faculty" ${S.ttAdminScope === 'faculty' ? 'selected' : ''}>Faculty</option></select></label>
+    ${S.ttAdminScope === 'student'
+      ? `<label class="flex gap-2 small">Student <select data-act="tt-admin-student">${DB.academicStudents.map((st, i) => `<option value="${i}" ${i === stuIdx ? 'selected' : ''}>${esc(st.name)} · ${esc(st.section || '')}</option>`).join('')}</select></label>`
+      : `<label class="flex gap-2 small">Faculty <select data-act="pick-teacher">${allStaff().map(name => `<option value="${esc(name)}" ${name === S.activeTeacher ? 'selected' : ''}>${esc(name)}</option>`).join('')}</select></label>`}
+  </div>` : '';
   const nowInfo = nowISTParts();
   const mode = S.ttViewMode || 'daily';
   const tq = (S.ttSearch || '').trim().toLowerCase();
@@ -3939,10 +3959,11 @@ function renderTimetable() {
     </div>`;
   }
 
-  return `${isFac ? renderTeacherBar(false) : renderStudentSyncBar()}<div class="card">
+  return `${S.role === 'faculty' ? renderTeacherBar(false) : S.role === 'student' ? renderStudentSyncBar() : ''}<div class="card">
     <div class="between flex-wrap gap-2 mb-3">
       <div><h2>Timetable · Trimester ${S.term}</h2><p class="xs">Synced live with Academic Head’s teaching assignments, extra sessions, exams &amp; holidays</p></div>
       <div class="flex flex-wrap gap-2">
+        ${scopeControls}
         ${searchBoxHtml('tt-search', S.ttSearch, 'Search subject, section, room…', '240px')}
         <button type="button" class="csv-btn" data-act="export-tt-csv">${ico('download','ico-sm')}Export CSV</button>
       </div>
@@ -6484,6 +6505,8 @@ document.addEventListener('change', (e) => {
   if (!act) return;
   switch (act) {
     case 'set-term': S.term = Number(el.value); S.dayOffset = 0; S.calMonthOffset = 0; S.astMsgs = []; render(); break;
+    case 'tt-admin-scope': S.ttAdminScope = el.value; S.ttSearch = ''; render(); break;
+    case 'tt-admin-student': S.ttAdminStudentIdx = Number(el.value) || 0; render(); break;
     case 'pick-teacher': {
       S.activeTeacher = el.value; S.astMsgs = [];
       const fa = getFacultyAssignments(S.activeTeacher, S.term);
