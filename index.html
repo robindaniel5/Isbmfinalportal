@@ -2837,7 +2837,7 @@ function renderSuperAdminOverview() {
       <div class="hero-meta">${ico('shield','ico-sm')}<span>PGDM 2027–29 Intake</span><i></i><span>4 Campuses Active</span><i></i><span>All timestamps in IST</span></div>
     </div></section>
     <div class="grid g-5 keep-2 mb-3">
-      <button type="button" class="kpi" data-act="go" data-val="adm-apps"><span class="kpi-ico" style="background:#E6F7F1;color:#00857C">${ico('users')}</span><div><div class="kpi-val">${DB.applications.length}</div><div class="kpi-lbl">Admission Applications</div></div></button>
+      <button type="button" class="kpi" data-act="go" data-val="adm-apps"><span class="kpi-ico" style="background:#E6F7F1;color:#00857C">${ico('users')}</span><div><div class="kpi-val">${DB.applications.length}</div><div class="kpi-lbl">Total Applications</div></div></button>
       <button type="button" class="kpi" data-act="adm-kpi-new" style="${S.admShowNewApps ? 'border-color:#D97706' : ''}"><span class="kpi-ico" style="background:#FFF6E8;color:#D97706">${ico('plus')}</span><div><div class="kpi-val">${todayPreview.applications.length}</div><div class="kpi-lbl">New Applications</div></div></button>
       <button type="button" class="kpi" data-act="go" data-val="allocation"><span class="kpi-ico" style="background:#FFF6E8;color:#F39200">${ico('userCheck')}</span><div><div class="kpi-val">${pendingAlloc.length}</div><div class="kpi-lbl">Pending Allocation</div></div></button>
       <button type="button" class="kpi" data-act="go" data-val="students"><span class="kpi-ico" style="background:#E6F7F1;color:#00685E">${ico('grad')}</span><div><div class="kpi-val">${DB.academicStudents.length}</div><div class="kpi-lbl">Academic Roster</div></div></button>
