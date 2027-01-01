@@ -501,6 +501,8 @@ progress.isbm-prog::-moz-progress-bar{background:var(--teal)}
 .ast-prompts button{font-size:11px;font-weight:600;color:var(--forest);border:1px solid #cae6e2;border-radius:99px;padding:4px 9px}
 .ast-form{display:flex;gap:7px;padding:10px;background:#fff}
 .ast-form input{flex:1;min-width:0}
+.ast-voice-status{padding:0 10px 7px;background:#fff;color:var(--muted);font-size:11px;min-height:18px}
+.ast-speak{padding:3px 6px;margin:4px 0 0;color:var(--forest);font-size:11px}
 
 /* Mobile Dock & Drawer */
 .phone-dock{display:none}
@@ -1285,6 +1287,7 @@ const S = {
   notifOpen: false,
   astOpen: false,
   astMsgs: [],
+  astVoiceReplies: true,
   modal: null,           // { type, ... }
   drawerStudentId: null,
 
@@ -2797,18 +2800,20 @@ function renderAssistant() {
     : S.role === 'chair' ? ['Results','Exams','Tasks','Placements']
     : S.role === 'faculty' ? ['Next lecture','Tasks','Exams','Placements']
     : ['Next lecture','Exams','Attendance','Results','Placements'];
-  return `<section class="ast-win" role="dialog" aria-label="ISB&M Assistant">
+  return `<section class="ast-win" role="dialog" aria-labelledby="ast-title">
     <div class="ast-head">${ico('sparkles')}
-      <div class="grow"><b style="font-size:13.5px">ISB&amp;M Assistant</b><small>${esc(ROLE_META[S.role].label)} · Offline TF-IDF</small></div>
+      <div class="grow"><b id="ast-title" style="font-size:13.5px">ISB&amp;M Assistant</b><small>${esc(ROLE_META[S.role].label)} · Offline TF-IDF</small></div>
+      <button type="button" aria-pressed="${S.astVoiceReplies}" aria-label="Voice replies ${S.astVoiceReplies ? 'on' : 'off'}" data-act="ast-toggle-voice">${S.astVoiceReplies ? '🔊' : '🔇'}</button>
       <button type="button" aria-label="Clear chat" data-act="ast-clear">${ico('rotate','ico-sm')}</button>
       <button type="button" aria-label="Close assistant" data-act="toggle-ast">${ico('x','ico-sm')}</button>
     </div>
-    <div class="ast-body" id="ast-body">
+    <div class="ast-body" id="ast-body" aria-live="polite" aria-relevant="additions text">
       <div class="bubble">${S.role === 'admin' ? 'How can I help with admissions or campus allocation?' : S.role === 'cell' ? 'Ask about placement statistics, drives, or notifications.' : 'Hi! What would you like to know about your campus portal?'}</div>
-      ${S.astMsgs.map(m => `<div class="bubble own">${esc(m.q)}</div><div class="bubble">${esc(m.text)}${m.go ? `<div><button type="button" class="btn-ghost btn-xs" style="padding:4px 0;margin-top:4px" data-act="ast-go" data-val="${m.go}">Open ${esc(getPageTitle(m.go))} ${ico('arrowR','ico-sm')}</button></div>` : ''}</div>`).join('')}
+      ${S.astMsgs.map(m => `<div class="bubble own">${esc(m.q)}</div><div class="bubble">${esc(m.text)}<button type="button" class="ast-speak" data-act="ast-speak" data-val="${esc(m.text)}" aria-label="Speak assistant reply">🔊 Speak reply</button>${m.go ? `<div><button type="button" class="btn-ghost btn-xs" style="padding:4px 0;margin-top:4px" data-act="ast-go" data-val="${m.go}">Open ${esc(getPageTitle(m.go))} ${ico('arrowR','ico-sm')}</button></div>` : ''}</div>`).join('')}
     </div>
     <div class="ast-prompts">${prompts.map(p => `<button type="button" data-act="ast-ask" data-val="${esc(p)}">${esc(p)}</button>`).join('')}</div>
-    <form class="ast-form" id="ast-form"><input name="q" autocomplete="off" placeholder="Ask ISB&M Assistant…"><button type="submit" class="btn btn-primary btn-sm" aria-label="Send">${ico('send','ico-sm')}</button></form>
+    <div class="ast-voice-status" id="ast-voice-status" role="status" aria-live="polite">Voice input is optional. You can type your question.</div>
+    <form class="ast-form" id="ast-form"><label class="sr-only" for="ast-question">Ask ISB&amp;M Assistant</label><input id="ast-question" name="q" autocomplete="off" placeholder="Ask ISB&M Assistant…"><button type="button" class="btn btn-sm" data-act="ast-mic" aria-label="Start voice input">🎙️</button><button type="submit" class="btn btn-primary btn-sm" aria-label="Send question">${ico('send','ico-sm')}</button></form>
   </section>`;
 }
 
@@ -5939,6 +5944,66 @@ function handleLoginSubmit(form) {
 // ============================================================================
 // GLOBAL EVENT DELEGATION
 // ============================================================================
+let astRecognition = null;
+function setAssistantVoiceStatus(message) {
+  const status = document.getElementById('ast-voice-status');
+  if (status) status.textContent = message;
+}
+function startAssistantVoiceInput(button) {
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    setAssistantVoiceStatus('Voice input is not supported in this browser. Type your question instead.');
+    return;
+  }
+  if (astRecognition) {
+    astRecognition.stop(); astRecognition = null;
+    button.setAttribute('aria-label', 'Start voice input');
+    setAssistantVoiceStatus('Voice input stopped. You can edit the text or send it.');
+    return;
+  }
+  const input = document.getElementById('ast-question');
+  if (!input) return;
+  const recognition = new SpeechRecognition();
+  astRecognition = recognition;
+  recognition.lang = navigator.language || 'en-US';
+  recognition.interimResults = true;
+  recognition.continuous = false;
+  recognition.onstart = () => {
+    button.setAttribute('aria-label', 'Stop voice input');
+    setAssistantVoiceStatus('Listening. Speak your question, then review the text before sending.');
+  };
+  recognition.onresult = event => {
+    let transcript = '';
+    for (let i = 0; i < event.results.length; i++) transcript += event.results[i][0].transcript;
+    input.value = transcript;
+  };
+  recognition.onerror = event => {
+    const msg = event.error === 'not-allowed' ? 'Microphone access was denied. Allow microphone access or type your question.'
+      : event.error === 'no-speech' ? 'No speech was detected. Try again or type your question.'
+      : 'Voice input had a problem. Try again or type your question.';
+    setAssistantVoiceStatus(msg);
+  };
+  recognition.onend = () => {
+    if (astRecognition === recognition) astRecognition = null;
+    button.setAttribute('aria-label', 'Start voice input');
+    if (input.value.trim()) setAssistantVoiceStatus('Voice input ready. Review your question, then send it.');
+  };
+  try { recognition.start(); }
+  catch { astRecognition = null; setAssistantVoiceStatus('Could not start the microphone. Try again or type your question.'); }
+}
+function speakAssistantReply(text) {
+  if (!('speechSynthesis' in window) || !window.SpeechSynthesisUtterance) {
+    setAssistantVoiceStatus('Spoken replies are not supported in this browser.');
+    return;
+  }
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = navigator.language || 'en-US';
+  utterance.onstart = () => setAssistantVoiceStatus('Speaking assistant reply.');
+  utterance.onend = () => setAssistantVoiceStatus('Spoken reply finished.');
+  utterance.onerror = () => setAssistantVoiceStatus('Could not play the spoken reply.');
+  window.speechSynthesis.speak(utterance);
+}
 document.addEventListener('click', (e) => {
   const el = e.target.closest('[data-act]');
   if (!el) return;
@@ -5958,8 +6023,11 @@ document.addEventListener('click', (e) => {
     case 'close-side': S.sideOpen = false; render(); break;
     case 'toggle-notif': S.notifOpen = !S.notifOpen; render(); break;
     case 'toggle-ast': S.astOpen = !S.astOpen; render(); break;
+    case 'ast-mic': startAssistantVoiceInput(el); break;
+    case 'ast-speak': speakAssistantReply(val); break;
+    case 'ast-toggle-voice': S.astVoiceReplies = !S.astVoiceReplies; if (!S.astVoiceReplies && 'speechSynthesis' in window) window.speechSynthesis.cancel(); render(); break;
     case 'ast-clear': S.astMsgs = []; render(); break;
-    case 'ast-ask': { const ans = assistantAnswer(val); S.astMsgs.push({ q: val, ...ans }); render(); break; }
+    case 'ast-ask': { const ans = assistantAnswer(val); S.astMsgs.push({ q: val, ...ans }); render(); if (S.astVoiceReplies) speakAssistantReply(ans.text); break; }
     case 'ast-go': S.astOpen = false; S.page = val; render(); break;
 
     // Admissions
@@ -6558,8 +6626,11 @@ document.addEventListener('submit', (e) => {
   if (f.id === 'login-form') { handleLoginSubmit(f); return; }
   if (f.id === 'ast-form') {
     const q = f.elements.q.value.trim(); if (!q) return;
-    S.astMsgs.push({ q, ...assistantAnswer(q) });
-    f.reset(); render(); return;
+    const answer = assistantAnswer(q);
+    S.astMsgs.push({ q, ...answer });
+    f.reset(); render(); document.getElementById('ast-question')?.focus();
+    if (S.astVoiceReplies) speakAssistantReply(answer.text);
+    return;
   }
   if (f.id === 'adm-new-form') {
     S.admFormError = ''; S.admFormSuccess = '';
