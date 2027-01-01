@@ -2379,7 +2379,7 @@ function svgGdpiCityCapacityBar(data) {
            `<path d="${svgTopRect(gx + 2, padT + ih - hApp, bw, hApp, 5)}" fill="#00857C" data-tip-gdpi="${esc(cardData)}" style="cursor:pointer"/>` +
            `<text x="${gx.toFixed(1)}" y="${H - 12}" font-size="11" fill="#333333" text-anchor="middle">${esc(d.city)}</text>`;
   }).join('');
-  const leg = `<div class="pie-legend-list" style="margin-top:6px"><span class="pie-legend-item"><span class="dot-sm" style="width:10px;height:10px;border-radius:2px;background:#CBD5E1"></span><span style="color:#64748b">Scheduled capacity</span></span><span class="pie-legend-item"><span class="dot-sm" style="width:10px;height:10px;border-radius:2px;background:#00857C"></span><span style="color:#00857C">Appeared</span></span></div>`;
+  const leg = `<div class="pie-legend-list" style="margin-top:6px"><span class="pie-legend-item"><span class="dot-sm" style="width:10px;height:10px;border-radius:2px;background:#CBD5E1"></span><span style="color:#64748b">Applied</span></span><span class="pie-legend-item"><span class="dot-sm" style="width:10px;height:10px;border-radius:2px;background:#00857C"></span><span style="color:#00857C">Appeared</span></span></div>`;
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" height="256" preserveAspectRatio="xMidYMid meet" role="img" aria-label="GDPI Attendance by City">${grid}${bars}</svg>${leg}`;
 }
 
@@ -6904,7 +6904,7 @@ document.addEventListener('mousemove', (e) => {
     };
     tipEl.appendChild(mk(city, '#1e293b', true, '4px'));
     tipEl.appendChild(mk('Appeared: ' + appeared, '#00796F', false, ''));
-    tipEl.appendChild(mk('Scheduled capacity: ' + capacity, '#64748B', false, ''));
+    tipEl.appendChild(mk('Applied: ' + capacity, '#64748B', false, ''));
     tipEl.appendChild(mk('Remaining: ' + remaining, '#D97706', false, ''));
     tipEl.appendChild(mk('Attendance rate: ' + rate + '%', '#475569', false, ''));
     tipEl.style.display = 'block';
