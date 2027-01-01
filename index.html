@@ -3037,7 +3037,7 @@ function getTodayApplicationsPreview() {
 function renderTodayApplicationsPanel(preview) {
   return `<section id="adm-new-apps" class="adm-card mb-3">
     <div class="between mb-2">
-      <div><h3 class="adm-card-title">New Applications</h3><p class="adm-card-sub">${preview.isSample ? 'Sample entries only — these records are not saved.' : `${preview.applications.length} application(s) submitted today.`}</p></div>
+      <div><h3 class="adm-card-title">New Applications</h3><p class="adm-card-sub">${preview.isSample ? '' : `${preview.applications.length} application(s) submitted today.`}</p></div>
       <button type="button" class="btn btn-sm" data-act="adm-close-newapps" aria-label="Close new applications">${ico('x','ico-sm')}Close</button>
     </div>
     <div class="grid g-3">
