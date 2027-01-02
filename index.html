@@ -649,6 +649,21 @@ progress.isbm-prog::-moz-progress-bar{background:var(--teal)}
 .tt-card-slot.cancelled{background:#fef2f2;border-color:#fecaca}
 .tt-card-slot.rescheduled{background:#fffaf0;border-color:#f6d594}
 
+
+/* === Final v2 Enhancements: Home Chart Switch, Faculty Tile/List, Leave Docs, Assign Submissions === */
+.ch-act-card.is-picked{border:2px solid var(--teal)!important;background:#f3fbf8!important;box-shadow:0 6px 20px rgba(0,133,124,.14)}
+.ch-act-card.warn.is-picked{border:2px solid var(--orange)!important;background:#fffaf0!important;box-shadow:0 6px 20px rgba(243,146,0,.15)}
+.doc-preview-frame{background:#f8fafc;border:1px solid #d5e0e6;border-radius:12px;padding:18px;font-size:13px;line-height:1.6}
+.sub-hist-mini{background:#f8fafb;border:1px solid #e6edf0;border-radius:10px;padding:8px 11px;font-size:11.5px;display:flex;flex-direction:column;gap:4px}
+.subadmin-grid-card{background:#fff;border:1px solid var(--border);border-radius:15px;padding:16px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:8px}
+.subadmin-grid-card.paused{opacity:.72;background:#f8fafc}
+.subadmin-grid-card.is-me{border:2px solid var(--teal);background:#f3fbf8}
+.assign-sub-chip{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#e6f7f1;color:var(--forest);font-size:11px;font-weight:700}
+.stu-link-btn{background:none;border:0;padding:0;color:var(--forest);font-weight:700;text-align:left;cursor:pointer;display:inline;font-size:inherit}
+.stu-link-btn:hover{color:var(--teal);text-decoration:underline;background:none}
+.spec-matrix-tbl td,.spec-matrix-tbl th{text-align:center;font-size:12px;padding:8px 9px}
+.spec-matrix-tbl td:first-child,.spec-matrix-tbl th:first-child{text-align:left;font-weight:700}
+
 </style>
 </head>
 <body>
@@ -661,7 +676,7 @@ progress.isbm-prog::-moz-progress-bar{background:var(--teal)}
 // CORE UTILITIES, ICONS, SAFE STORAGE, IST CLOCK & FORMULA-SAFE CSV
 // ============================================================================
 const ISBM_LOGO_URL = 'https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRzD-9RSqtD1djGvstZ0goiBWqiBg-awgKVKiB_yfkk2hQU-KUbqcJAU-o&s=10';
-const STORAGE_KEY = 'isbm_erp_unified_v3_final';
+const STORAGE_KEY = 'isbm_erp_unified_v4_final';
 const IST_TZ = 'Asia/Kolkata';
 
 const LOGO_SVG_FALLBACK = `<svg viewBox="0 0 64 64" width="44" height="44" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="ISB&amp;M Logo"><circle cx="32" cy="32" r="30" fill="#FFFFFF" stroke="#00857C" stroke-width="2.5"/><path d="M16 24C21 21 27 22 32 26C37 22 43 21 48 24V44C43 41 37 42 32 46C27 42 21 41 16 44V24Z" stroke="#F39200" stroke-width="2.5" fill="#E6F7F1"/><text x="32" y="36" text-anchor="middle" fill="#333333" font-size="9" font-weight="700" font-family="sans-serif">ISB&amp;M</text></svg>`;
@@ -1288,18 +1303,35 @@ function defaultCampusEvents() {
 }
 
 function defaultExamNotes() {
-  return COURSES.slice(0, 6).map(([name, faculty, topic, note], i) => ({
+  const base = COURSES.slice(0, 6).map(([name, faculty, topic, note], i) => ({
     id: `NOTE-${i + 1}`,
     term: 2,
     subject: name,
+    section: 'All',
     title: `${name} — ${topic}`,
     body: note,
     uploadedBy: faculty,
-    uploadedAt: '2026-12-30T14:00:00+05:30',
-    fileName: '',
-    fileType: '',
+    uploadedByRole: 'Faculty',
+    uploadedAt: `2026-12-${27 + (i % 4)}T${String(10 + i).padStart(2,'0')}:${String(15 + i * 7).padStart(2,'0')}:00+05:30`,
+    fileName: `${name.replace(/\s+/g,'_')}_Unit_Notes.pdf`,
+    fileType: 'application/pdf',
     fileData: ''
   }));
+  base.unshift({
+    id: 'NOTE-HEAD-1',
+    term: 2,
+    subject: 'Marketing Management',
+    section: 'All',
+    title: 'Marketing Management — Chairperson Exam Revision Brief',
+    body: 'Focus on STP frameworks, brand positioning matrices, and Case 4 (FMCG launch pricing). Bring calculators for elasticity questions.',
+    uploadedBy: 'Dr. Arnab Chakraborty',
+    uploadedByRole: 'Academic Head',
+    uploadedAt: '2027-01-02T17:45:00+05:30',
+    fileName: 'MM_Chairperson_Revision_Guide.pdf',
+    fileType: 'application/pdf',
+    fileData: ''
+  });
+  return base;
 }
 
 // ============================================================================
@@ -1448,19 +1480,64 @@ const INIT_CHAIR_REQUESTS = [
 ];
 
 const INIT_SUB_HEADS = [
-  { id: 'SUB1', name: 'Prof. Ananya Kulkarni', email: 'subhead.timetable@isbm.ac.in', phone: '+91 98220 11001', portfolio: 'Timetable & Classroom Ops', sections: 'A–E', active: true },
-  { id: 'SUB2', name: 'Prof. Vikramaditya Nair', email: 'subhead.attendance@isbm.ac.in', phone: '+91 98220 11002', portfolio: 'Attendance & Joining Compliance', sections: 'A–E', active: true },
-  { id: 'SUB3', name: 'Prof. Meera Deshmukh', email: 'subhead.faculty@isbm.ac.in', phone: '+91 98220 11003', portfolio: 'Faculty & Leave Coordination', sections: 'A–E', active: true },
-  { id: 'SUB4', name: 'Prof. Siddharth Rao', email: 'subhead.exams@isbm.ac.in', phone: '+91 98220 11004', portfolio: 'Exams, Syllabus & Assignments', sections: 'A–E', active: true },
-  { id: 'SUB5', name: 'Prof. Kavita Joshi', email: 'subhead.batch25@isbm.ac.in', phone: '+91 98220 11005', portfolio: 'Batch 2025–27 (2nd Year)', sections: 'A–E', active: true },
-  { id: 'SUB6', name: 'Prof. Rohan Banerjee', email: 'subhead.batch26@isbm.ac.in', phone: '+91 98220 11006', portfolio: 'Batch 2026–28 (1st Year)', sections: 'A–C', active: true }
+  { id: 'SUB1', name: 'Prof. Ananya Kulkarni', email: 'subhead.timetable@isbm.ac.in', phone: '+91 98220 11001', desk: 'Admin Block, Desk A-101 · Nande Campus', portfolio: 'Timetable & Classroom Ops', modules: ['Academic Timetable', 'Exams', 'Calendar & Events'], sections: 'A, B, C, D, E', joiningDate: '2023-07-10', active: true },
+  { id: 'SUB2', name: 'Prof. Vikramaditya Nair', email: 'subhead.attendance@isbm.ac.in', phone: '+91 98220 11002', desk: 'Admin Block, Desk A-102 · Nande Campus', portfolio: 'Attendance & Joining Compliance', modules: ['Attendance', 'Absence Emails', 'Faculty Tasks'], sections: 'A, B, C, D, E', joiningDate: '2022-08-01', active: true },
+  { id: 'SUB3', name: 'Prof. Meera Deshmukh', email: 'subhead.faculty@isbm.ac.in', phone: '+91 98220 11003', desk: 'Faculty Wing, Cabin F-204 · Nande Campus', portfolio: 'Faculty & Leave Coordination', modules: ['Faculty & Classes', 'Subject History', 'Leave Requests'], sections: 'A, B, C, D, E', joiningDate: '2021-06-15', active: true },
+  { id: 'SUB4', name: 'Prof. Siddharth Rao', email: 'subhead.exams@isbm.ac.in', phone: '+91 98220 11004', desk: 'Exam Cell, Room E-108 · Nande Campus', portfolio: 'Exams, Syllabus & Assignments', modules: ['Syllabus', 'Exam', 'Assignments', 'Marks & Split'], sections: 'A, B, C, D, E', joiningDate: '2023-01-18', active: true },
+  { id: 'SUB5', name: 'Prof. Kavita Joshi', email: 'subhead.batch25@isbm.ac.in', phone: '+91 98220 11005', desk: 'Academic Office, Desk B-205 · Nande Campus', portfolio: 'Batch 2025–27 (2nd Year)', modules: ['Student', 'Results', 'Placements (View)'], sections: 'A, B, C, D, E (2025–27)', joiningDate: '2022-04-04', active: true },
+  { id: 'SUB6', name: 'Prof. Rohan Banerjee', email: 'subhead.batch26@isbm.ac.in', phone: '+91 98220 11006', desk: 'Academic Office, Desk B-206 · Nande Campus', portfolio: 'Batch 2026–28 (1st Year)', modules: ['Student', 'Specialization Requests', 'Attendance'], sections: 'A, B, C (2026–28)', joiningDate: '2024-02-12', active: true }
 ];
 
 const INIT_CHAIR_ASSIGNMENTS = [
-  { id: 'AS-1', term: 5, title: 'Brand Positioning Case Study — FMCG Launch', subject: 'Marketing Management', section: 'A', teacher: 'Dr. Shubham Saxena', due: '2027-01-10', maxMarks: 20, submitted: 68, total: 75, status: 'Open', instructions: 'Submit a 4-slide positioning matrix and target persona breakdown.' },
-  { id: 'AS-2', term: 5, title: 'Customer Churn Prediction Notebook (Python)', subject: 'Business Analytics', section: 'A', teacher: 'Dr. Arshad Ahmed', due: '2027-01-12', maxMarks: 25, submitted: 71, total: 75, status: 'Open', instructions: 'Upload notebook and ROC summary report for telecom dataset.' },
-  { id: 'AS-3', term: 5, title: 'Portfolio Valuation Model (Excel)', subject: 'Financial Accounting', section: 'B', teacher: 'Dr. Manoj Sharma', due: '2027-01-08', maxMarks: 20, submitted: 65, total: 65, status: 'Completed', instructions: 'Complete WACC and beta valuation sheet for 3 NSE stocks.' },
-  { id: 'AS-4', term: 3, title: 'OB Team Motivation Reflection Report', subject: 'Organizational Behaviour', section: 'A', teacher: 'Dr. Manoj Ghadge', due: '2027-01-15', maxMarks: 15, submitted: 44, total: 78, status: 'Open', instructions: 'Compare intrinsic vs extrinsic reward models using a real caselet.' }
+  {
+    id: 'AS-1', term: 5, title: 'Brand Positioning Case Study — FMCG Launch', subject: 'Marketing Management',
+    section: 'A', teacher: 'Dr. Shubham Saxena', assignedBy: 'Dr. Shubham Saxena (Faculty)', due: '2027-01-10',
+    maxMarks: 20, submitted: 3, total: 75, status: 'Open', fileName: 'FMCG_Case_Brief.pdf', fileType: 'application/pdf', fileData: '',
+    instructions: 'Submit a 4-slide positioning matrix and target persona breakdown.',
+    submissions: [
+      { id: 'SUBM-1', rollNo: 'MNP20253001', studentName: 'Aakansha Joshi', section: 'A', subject: 'Marketing Management', fileName: 'Aakansha_Joshi_FMCG_Positioning.pdf', fileType: 'application/pdf', fileData: '', remark: 'Included perceptual map and rural launch comparison.', uploadedAt: '2027-01-01T14:22:00+05:30', status: 'Submitted' },
+      { id: 'SUBM-2', rollNo: 'MNP20251002', studentName: 'Aashray Chandrashekhar', section: 'A', subject: 'Marketing Management', fileName: 'Aashray_FMCG_Launch_Deck.pptx', fileType: 'application/vnd.ms-powerpoint', fileData: '', remark: 'Added competitor pricing analysis.', uploadedAt: '2027-01-02T09:40:00+05:30', status: 'Submitted' },
+      { id: 'SUBM-3', rollNo: 'MNP20252004', studentName: 'Aastha Ajay Deo', section: 'A', subject: 'Marketing Management', fileName: 'Aastha_Deo_CaseStudy.pdf', fileType: 'application/pdf', fileData: '', remark: 'Attached persona cards for Tier-2 buyers.', uploadedAt: '2027-01-02T11:15:00+05:30', status: 'Submitted' }
+    ]
+  },
+  {
+    id: 'AS-2', term: 5, title: 'Customer Churn Prediction Notebook (Python)', subject: 'Business Analytics',
+    section: 'B', teacher: 'Dr. Arshad Ahmed', assignedBy: 'Dr. Arnab Chakraborty (Academic Head)', due: '2027-01-12',
+    maxMarks: 25, submitted: 2, total: 65, status: 'Open', fileName: 'Telecom_Churn_Spec.pdf', fileType: 'application/pdf', fileData: '',
+    instructions: 'Upload notebook and ROC summary report for telecom dataset.',
+    submissions: [
+      { id: 'SUBM-4', rollNo: 'MNP20252003', studentName: 'Aarush Basu Biswas', section: 'B', subject: 'Business Analytics', fileName: 'Aarush_Churn_Model_ROC.pdf', fileType: 'application/pdf', fileData: '', remark: 'Achieved 0.87 AUC with logistic regression.', uploadedAt: '2027-01-01T18:05:00+05:30', status: 'Submitted' },
+      { id: 'SUBM-5', rollNo: 'MNP20252002', studentName: 'Aakash Kaushik', section: 'B', subject: 'Business Analytics', fileName: 'Aakash_Kaushik_Churn_Analysis.pdf', fileType: 'application/pdf', fileData: '', remark: 'Added confusion matrix & retention cost table.', uploadedAt: '2027-01-02T13:30:00+05:30', status: 'Submitted' }
+    ]
+  },
+  {
+    id: 'AS-3', term: 5, title: 'Portfolio Valuation Model (Excel)', subject: 'Financial Accounting',
+    section: 'C', teacher: 'Dr. Manoj Sharma', assignedBy: 'Dr. Manoj Sharma (Faculty)', due: '2027-01-08',
+    maxMarks: 20, submitted: 2, total: 65, status: 'Completed', fileName: 'Valuation_Template.xlsx', fileType: 'application/vnd.ms-excel', fileData: '',
+    instructions: 'Complete WACC and beta valuation sheet for 3 NSE stocks.',
+    submissions: [
+      { id: 'SUBM-6', rollNo: 'MNP20252001', studentName: 'Aadirath K Chandratre', section: 'C', subject: 'Financial Accounting', fileName: 'Aadirath_WACC_Valuation.xlsx', fileType: 'application/vnd.ms-excel', fileData: '', remark: 'Valued HDFC Bank, TCS, and ITC.', uploadedAt: '2026-12-30T16:45:00+05:30', status: 'Reviewed' },
+      { id: 'SUBM-7', rollNo: 'MNP20254001', studentName: 'Abhishek Dhembre', section: 'C', subject: 'Financial Accounting', fileName: 'Abhishek_D_PortfolioModel.xlsx', fileType: 'application/vnd.ms-excel', fileData: '', remark: 'Sensitivity table included on Sheet 2.', uploadedAt: '2026-12-31T10:12:00+05:30', status: 'Reviewed' }
+    ]
+  },
+  {
+    id: 'AS-4', term: 5, title: 'Retail Consumer Journey Mapping', subject: 'Consumer Behaviour',
+    section: 'D', teacher: 'Dr. Kanchan Pantvaidya', assignedBy: 'Dr. Arnab Chakraborty (Academic Head)', due: '2027-01-16',
+    maxMarks: 15, submitted: 1, total: 57, status: 'Open', fileName: '', fileType: '', fileData: '',
+    instructions: 'Interview 3 retail shoppers and submit a 2-page touchpoint map.',
+    submissions: [
+      { id: 'SUBM-8', rollNo: 'MNP20252007', studentName: 'Aditya Mehta', section: 'D', subject: 'Consumer Behaviour', fileName: 'Aditya_Mehta_JourneyMap.pdf', fileType: 'application/pdf', fileData: '', remark: 'Surveyed offline electronics buyers in Pune.', uploadedAt: '2027-01-02T15:10:00+05:30', status: 'Submitted' }
+    ]
+  },
+  {
+    id: 'AS-5', term: 5, title: 'OTT Campaign Media Mix Plan', subject: 'Strategic Management',
+    section: 'E', teacher: 'Prof. Mandar Deshpande', assignedBy: 'Prof. Mandar Deshpande (Faculty)', due: '2027-01-18',
+    maxMarks: 20, submitted: 1, total: 82, status: 'Open', fileName: '', fileType: '', fileData: '',
+    instructions: 'Allocate a ₹10 Lakh regional launch budget across digital, print, and OTT.',
+    submissions: [
+      { id: 'SUBM-9', rollNo: 'MDP20255001', studentName: 'Abhinav Mishra', section: 'E', subject: 'Strategic Management', fileName: 'Abhinav_OTT_MediaMix.pdf', fileType: 'application/pdf', fileData: '', remark: 'Included CPM reach estimate & flighting plan.', uploadedAt: '2027-01-02T16:50:00+05:30', status: 'Submitted' }
+    ]
+  }
 ];
 
 const INIT_FAC_ATTENDANCE_SEED = [
@@ -1490,16 +1567,17 @@ const INIT_FIRST_YEAR_SPEC_REQS = [
 
 const INIT_UPGRADED_LEAVES = [
   {
-    id: 'LV-1', teacher: 'Dr. Manoj Sharma', dept: 'Finance & Economics', type: 'Conference Leave',
+    id: 'LV-1', applicantRole: 'Faculty', applicantId: 'FAC-12', section: '', teacher: 'Dr. Manoj Sharma', dept: 'Finance & Economics', type: 'Conference Leave',
     startDate: '2027-01-12', endDate: '2027-01-14', totalDays: 3, approvedDays: null, approvedDates: '', backupFaculty: 'Prof. Arpita Roy',
     reason: 'Keynote speaker at National Fintech Summit, Mumbai',
     attachmentName: 'Fintech_Summit_Invite.pdf', attachmentType: 'application/pdf', attachmentData: '',
     status: 'Pending Head', headComment: '', saComment: '',
     comments: [{ id: 'CMT-1', by: 'Dr. Manoj Sharma', role: 'Faculty', text: 'Invitation letter attached. Prof. Arpita Roy agreed to cover Section B.', at: '2027-01-01T09:30:00+05:30' }],
+    history: [{ action: 'Submitted', by: 'Dr. Manoj Sharma', role: 'Faculty', note: 'Applied for 3 days (Conference Leave) with invitation letter', at: '2027-01-01T09:30:00+05:30' }],
     createdAt: '2027-01-01T09:30:00+05:30', updatedAt: '2027-01-01T09:30:00+05:30'
   },
   {
-    id: 'LV-2', teacher: 'Dr. Shubham Saxena', dept: 'Marketing & Strategy', type: 'Medical Leave',
+    id: 'LV-2', applicantRole: 'Faculty', applicantId: 'FAC-01', section: '', teacher: 'Dr. Shubham Saxena', dept: 'Marketing & Strategy', type: 'Medical Leave',
     startDate: '2027-01-04', endDate: '2027-01-08', totalDays: 5, approvedDays: 2, approvedDates: '2027-01-04 to 2027-01-05 (Head recommended 2 of 5 days)', backupFaculty: 'Prof. Abhishek Sinha',
     reason: 'Viral fever recovery (medical certificate attached)',
     attachmentName: 'Medical_Certificate_DrSaxena.pdf', attachmentType: 'application/pdf', attachmentData: '',
@@ -1508,7 +1586,47 @@ const INIT_UPGRADED_LEAVES = [
       { id: 'CMT-2', by: 'Dr. Shubham Saxena', role: 'Faculty', text: 'Doctor advised 5 days rest. Certificate attached.', at: '2026-12-31T10:00:00+05:30' },
       { id: 'CMT-3', by: 'Dr. Arnab Chakraborty', role: 'Academic Head', text: 'Forwarded to Super Admin — recommending 2 days approval first due to mid-term exams.', at: '2027-01-01T15:20:00+05:30' }
     ],
+    history: [
+      { action: 'Submitted', by: 'Dr. Shubham Saxena', role: 'Faculty', note: 'Applied for 5 days (Medical Leave) with medical certificate', at: '2026-12-31T10:00:00+05:30' },
+      { action: 'Forwarded to Super Admin', by: 'Dr. Arnab Chakraborty', role: 'Academic Head', note: 'Recommended 2 of 5 days pending fitness update', at: '2027-01-01T15:20:00+05:30' }
+    ],
     createdAt: '2026-12-31T10:00:00+05:30', updatedAt: '2027-01-01T15:20:00+05:30'
+  },
+  {
+    id: 'LV-3', applicantRole: 'Student', applicantId: 'MNP20253001', section: 'A', teacher: 'Aakansha Joshi', dept: 'Batch 2025–27 · Sec A', type: 'Medical Leave',
+    startDate: '2027-01-06', endDate: '2027-01-08', totalDays: 3, approvedDays: null, approvedDates: '', backupFaculty: '',
+    reason: 'Hospitalized for minor dengue recovery — medical certificate from Sahyadri Hospital attached.',
+    attachmentName: 'Aakansha_Medical_Certificate.pdf', attachmentType: 'application/pdf', attachmentData: '',
+    status: 'Pending Head', headComment: '', saComment: '',
+    comments: [{ id: 'CMT-4', by: 'Aakansha Joshi', role: 'Student', text: 'Will submit missed Consumer Behaviour assignment by Monday.', at: '2027-01-02T08:40:00+05:30' }],
+    history: [{ action: 'Submitted', by: 'Aakansha Joshi', role: 'Student', note: 'Student leave submitted (3 days) with hospital certificate', at: '2027-01-02T08:40:00+05:30' }],
+    createdAt: '2027-01-02T08:40:00+05:30', updatedAt: '2027-01-02T08:40:00+05:30'
+  },
+  {
+    id: 'LV-4', applicantRole: 'Student', applicantId: 'MNP20262057', section: 'A', teacher: 'Aradhya Amitkumar Mehta', dept: 'Batch 2026–28 · Sec A', type: 'Family Function',
+    startDate: '2026-12-28', endDate: '2026-12-29', totalDays: 2, approvedDays: 2, approvedDates: '2026-12-28 to 2026-12-29 (Approved)', backupFaculty: '',
+    reason: 'Attending sister’s wedding in Ahmedabad.',
+    attachmentName: 'Wedding_Invitation_Card.jpg', attachmentType: 'image/jpeg', attachmentData: '',
+    status: 'Approved', headComment: 'Approved — ensure attendance stays above 75%.', saComment: '',
+    comments: [{ id: 'CMT-5', by: 'Dr. Arnab Chakraborty', role: 'Academic Head', text: 'Approved for 2 days.', at: '2026-12-26T16:15:00+05:30' }],
+    history: [
+      { action: 'Submitted', by: 'Aradhya Amitkumar Mehta', role: 'Student', note: 'Applied for 2 days leave', at: '2026-12-26T11:00:00+05:30' },
+      { action: 'Approved', by: 'Dr. Arnab Chakraborty', role: 'Academic Head', note: 'Approved 2 of 2 days directly by Academic Head', at: '2026-12-26T16:15:00+05:30' }
+    ],
+    createdAt: '2026-12-26T11:00:00+05:30', updatedAt: '2026-12-26T16:15:00+05:30'
+  },
+  {
+    id: 'LV-5', applicantRole: 'Student', applicantId: 'MNP20251003', section: 'D', teacher: 'Abhinav Sharma', dept: 'Batch 2025–27 · Sec D', type: 'Personal Leave',
+    startDate: '2026-12-20', endDate: '2026-12-24', totalDays: 5, approvedDays: 0, approvedDates: '', backupFaculty: '',
+    reason: 'Personal travel during mid-module quiz week.',
+    attachmentName: '', attachmentType: '', attachmentData: '',
+    status: 'Declined', headComment: 'Declined due to attendance already at 71% and mandatory quiz week.', saComment: '',
+    comments: [{ id: 'CMT-6', by: 'Dr. Arnab Chakraborty', role: 'Academic Head', text: 'Please meet Faculty Advisor before applying again.', at: '2026-12-18T14:10:00+05:30' }],
+    history: [
+      { action: 'Submitted', by: 'Abhinav Sharma', role: 'Student', note: 'Applied for 5 days personal leave', at: '2026-12-18T10:30:00+05:30' },
+      { action: 'Declined', by: 'Dr. Arnab Chakraborty', role: 'Academic Head', note: 'Low attendance (71%) and quiz clash', at: '2026-12-18T14:10:00+05:30' }
+    ],
+    createdAt: '2026-12-18T10:30:00+05:30', updatedAt: '2026-12-18T14:10:00+05:30'
   }
 ];
 
@@ -1652,9 +1770,28 @@ function ensureFinalDBMigrations() {
       headComment: lv.headComment || '',
       saComment: lv.saComment || '',
       comments: Array.isArray(lv.comments) ? lv.comments : [],
+      applicantRole: lv.applicantRole || 'Faculty',
+      applicantId: lv.applicantId || '',
+      section: lv.section || '',
+      history: Array.isArray(lv.history) ? lv.history : [{ action: lv.status || 'Submitted', by: lv.teacher || 'Staff', role: lv.applicantRole || 'Faculty', note: lv.reason || '', at: lv.createdAt || new Date().toISOString() }],
       createdAt: lv.createdAt || new Date().toISOString(),
       updatedAt: lv.updatedAt || new Date().toISOString()
     };
+  });
+  DB.chairLeaves.forEach(lv => {
+    if (!lv.applicantRole) lv.applicantRole = 'Faculty';
+    if (!Array.isArray(lv.history)) lv.history = [{ action: lv.status || 'Submitted', by: lv.teacher, role: lv.applicantRole, note: lv.reason || '', at: lv.createdAt || new Date().toISOString() }];
+  });
+  DB.studentAssignments.forEach(a => {
+    if (!Array.isArray(a.submissions)) a.submissions = [];
+    if (!a.assignedBy) a.assignedBy = a.teacher + ' (Faculty)';
+  });
+  DB.subHeads.forEach((sh, i) => {
+    const def = INIT_SUB_HEADS[i] || INIT_SUB_HEADS[0];
+    if (!sh.desk) sh.desk = def.desk;
+    if (!sh.modules) sh.modules = def.modules;
+    if (!sh.joiningDate) sh.joiningDate = def.joiningDate;
+    if (typeof sh.active !== 'boolean') sh.active = true;
   });
 }
 function currentActor() {
@@ -1745,7 +1882,7 @@ const S = {
   activeSection: 'A',
   activeStudentIdx: 0,   // used for Chair/Faculty Results & Student self login
   loggedStudentRef: null, // { kind:'academic', idx } or { kind:'pl', id } or { kind:'alloc', prn }
-  syllabusView: 'media',
+  syllabusView: 'notes',
   syllabusQuery: '',
 
   // Admission Filters, Dashboard Chart Modes & Form
@@ -1820,14 +1957,14 @@ const S = {
   chEditNote: '',
   chAddHoldOpen: false,
   chMoveTermModal: false,
-  chMarksSub: 'results',
+  chMarksSub: 'split',
   chResFilter: 'ALL',
   chResSearch: '',
   chTestCgpa: '4.5',
   chTestQp: '5',
   chTestOut: null,
   chMarksheetKey: null,
-  chClassesSub: 'subjects',
+  chClassesSub: 'fac-subj',
   chSplitEditId: null,
   chSplitDraft: null,
   chApprovalsSub: 'requests',
@@ -1858,6 +1995,29 @@ const S = {
   chAuditModule: 'ALL',
   chAuditSearch: '',
   chSubjHistFac: 'ALL',
+  chHomeChartMode: 'default',
+  chFacView: 'tile',
+  chFacSearch: '',
+  chAttMarkSearch: '',
+  chAttFacSearch: '',
+  chAttMailSearch: '',
+  chStuAttModalKey: null,
+  chLeaveSearch: '',
+  chLeaveRoleFilter: 'All',
+  chLeaveTab: 'list',
+  chLeaveDocModal: null,
+  chSpecChartPick: 'Marketing',
+  chTtMode: 'section',
+  chTtFac: FACULTY_NAMES[0],
+  notesSubjFilter: 'All',
+  notesFacFilter: 'All',
+  chAssignSec: 'ALL',
+  chAssignSubj: 'ALL',
+  chAssignSearch: '',
+  chAssignAttach: { name: '', type: '', data: '' },
+  chAssignSubFile: {},
+  chViewSubModal: null,
+  chEditSubAdminId: null,
 
   // Voice Assistant
   voiceListening: false,
@@ -1892,7 +2052,8 @@ function perms() {
     canManageEvents: isAcadStaff || r === 'cell' || r === 'faculty',
     canForwardLeave: isHeadOrSA,
     canFinalApproveLeave: r === 'superadmin',
-    canApplyLeave: r === 'faculty',
+    canApplyLeave: r === 'faculty' || r === 'student',
+    canDirectApproveLeave: isHeadOrSA,
     canCommentLeave: isAcadStaff || r === 'faculty',
     canPlView: r === 'superadmin' || r === 'cell' || isAcadStaff || r === 'faculty' || r === 'student',
     canPlEdit: r === 'superadmin' || r === 'cell',
@@ -1992,7 +2153,7 @@ function getNavGroups() {
         ['syllabus', 'Syllabus', 'book'],
         ['exams', 'Exam', 'calendar'],
         ['ch-assignments', 'Assignments', 'tasks', openAssign || ''],
-        ['ch-marks', 'Marks & Rules', 'settings'],
+        ['ch-marks', 'Marks & Split', 'settings'],
         ['ch-results', 'Results', 'bar'],
         ['manage-faculty', 'Faculty and Classes', 'school'],
         ['spec-requests', 'Specialization Requests', 'grad', pendingSpec || ''],
@@ -2033,7 +2194,7 @@ function getNavGroups() {
         ['syllabus', 'Syllabus', 'book'],
         ['exams', 'Exam', 'file'],
         ['ch-assignments', 'Assignments', 'tasks', openAssign || ''],
-        ['ch-marks', 'Marks & Rules', 'settings'],
+        ['ch-marks', 'Marks & Split', 'settings'],
         ['ch-results', 'Results', 'bar'],
         ['calendar', 'Calendar & Events', 'calendar'],
         ['ch-placements', 'Placements', 'briefcase'],
@@ -2082,6 +2243,7 @@ function getNavGroups() {
       ['timetable', 'Academic Timetable', 'clock'],
       ['attendance', 'Attendance', 'clipboard'],
       ['ch-assignments', 'Assignments', 'tasks', openAssign || ''],
+      ['ch-leaves', 'Leave Requests', 'file'],
       ['syllabus', 'Syllabus', 'book'],
       ['exams', 'Exam', 'file'],
       ['results', 'Results', 'bar'],
@@ -2112,7 +2274,7 @@ function getAllAllowedPages() {
     return [...new Set([...base, 'pl-dashboard', 'pl-sheet', 'pl-recruiters', 'pl-pipeline', 'pl-guest-talks', 'pl-notifs', 'faculty-tasks', 'ch-leaves', 'ch-assignments'])];
   }
   if (S.role === 'student') {
-    return [...new Set([...base, 'ch-assignments'])];
+    return [...new Set([...base, 'ch-assignments', 'ch-leaves'])];
   }
   return base;
 }
@@ -2125,7 +2287,7 @@ function getPageTitle(p) {
     'ch-home': 'Dashboard', 'ch-students': 'Student', 'ch-classes': 'Faculty and Classes',
     'ch-attendance': 'Attendance', 'ch-leaves': 'Leave Requests', 'spec-requests': 'Specialization Requests',
     'ch-timetable': 'Academic Timetable', 'syllabus': 'Syllabus', 'exams': 'Exam',
-    'ch-assignments': 'Assignments', 'ch-marks': 'Marks & Rules', 'ch-results': 'Results',
+    'ch-assignments': 'Assignments', 'ch-marks': 'Marks & Split', 'ch-results': 'Results',
     'calendar': 'Calendar & Events', 'ch-placements': 'Placements', 'ch-profiles': 'Profile Management',
     'ch-approvals': 'Leave Requests', 'profile': 'Profile Management',
     'adm-selected': 'Selected Candidates', 'adm-shared': 'Shared for Allocation',
@@ -4729,6 +4891,8 @@ function renderSyllabus() {
 
   const termNotes = (DB.examNotes || []).filter(n => {
     if (S.notesTermFilter === 'current' && Number(n.term) !== Number(S.term)) return false;
+    if (S.notesSubjFilter && S.notesSubjFilter !== 'All' && n.subject !== S.notesSubjFilter) return false;
+    if (S.notesFacFilter && S.notesFacFilter !== 'All' && n.uploadedBy !== S.notesFacFilter) return false;
     if (S.notesUploaderFilter !== 'All' && (n.uploadedByRole || 'Faculty') !== S.notesUploaderFilter) return false;
     if (S.notesSecFilter !== 'All' && n.section && n.section !== 'All' && n.section !== S.notesSecFilter) return false;
     if (isStu && S.notesSecFilter === 'All' && n.section && n.section !== 'All' && n.section !== stuRec.section) return false;
@@ -4779,11 +4943,20 @@ function renderSyllabus() {
           <option value="all" ${S.notesTermFilter==='all'?'selected':''}>All Trimesters</option>
           <option value="current" ${S.notesTermFilter==='current'?'selected':''}>Trimester ${S.term} Only</option>
         </select>
-        <select data-act="notes-uploader-f" aria-label="Filter uploader">
-          <option value="All" ${S.notesUploaderFilter==='All'?'selected':''}>All Uploaders</option>
-          <option value="Faculty" ${S.notesUploaderFilter==='Faculty'?'selected':''}>Faculty Notes</option>
-          <option value="Academic Head" ${S.notesUploaderFilter==='Academic Head'?'selected':''}>Academic Head Notes</option>
-          <option value="Super Admin" ${S.notesUploaderFilter==='Super Admin'?'selected':''}>Super Admin Notes</option>
+        <select data-act="notes-subj-f" aria-label="Filter subject">
+          <option value="All">All Subjects</option>
+          ${COURSES.map(([nm]) => `<option value="${esc(nm)}" ${S.notesSubjFilter===nm?'selected':''}>${esc(nm)}</option>`).join('')}
+        </select>
+        <select data-act="notes-fac-f" aria-label="Filter faculty uploader">
+          <option value="All">All Faculty / Staff</option>
+          ${[...new Set((DB.examNotes || []).map(n => n.uploadedBy).filter(Boolean))].map(nm => `<option value="${esc(nm)}" ${S.notesFacFilter===nm?'selected':''}>${esc(nm)}</option>`).join('')}
+        </select>
+        <select data-act="notes-uploader-f" aria-label="Filter uploader role">
+          <option value="All" ${S.notesUploaderFilter==='All'?'selected':''}>All Roles</option>
+          <option value="Faculty" ${S.notesUploaderFilter==='Faculty'?'selected':''}>Faculty</option>
+          <option value="Academic Head" ${S.notesUploaderFilter==='Academic Head'?'selected':''}>Academic Head</option>
+          <option value="Academic Sub-Head" ${S.notesUploaderFilter==='Academic Sub-Head'?'selected':''}>Sub-Admin</option>
+          <option value="Super Admin" ${S.notesUploaderFilter==='Super Admin'?'selected':''}>Super Admin</option>
         </select>
         <select data-act="notes-sec-f" aria-label="Filter section">
           <option value="All" ${S.notesSecFilter==='All'?'selected':''}>${isStu ? `My Sec (${stuRec.section}) + All` : 'All Sections'}</option>
@@ -4804,7 +4977,7 @@ function renderSyllabus() {
                 <span class="badge ${roleBadgeCls(uRole)}">${esc(uRole)}</span>
                 <span class="badge b-gray">${n.section && n.section !== 'All' ? 'Sec ' + esc(n.section) : 'All Secs'}</span>
               </div>
-              <span class="xs">${fmtISTDate(n.uploadedAt)}</span>
+              <span class="xs fw-b">${fmtISTDateTime(n.uploadedAt)}</span>
             </div>
             <h4>${esc(n.title)}</h4>
             ${n.body ? `<p class="small line-clamp-2">${esc(n.body)}</p>` : ''}
@@ -4819,6 +4992,19 @@ function renderSyllabus() {
       </div>
     </div>
     <div>
+      <div class="section-head"><span>Faculty &amp; Chairperson Notes Upload Log (Who Uploaded What, Date &amp; Time)</span><span class="xs">${termNotes.length} entries</span></div>
+      <div class="table-wrap mb-3"><table class="tbl-sm">
+        <thead><tr><th>Uploaded By</th><th>Role</th><th>Subject</th><th>Note Title &amp; File</th><th>Section</th><th>Date &amp; Time (IST)</th><th class="right">Open</th></tr></thead>
+        <tbody>${termNotes.map(n => `<tr>
+          <td class="fw-b xs">${esc(n.uploadedBy || 'Faculty')}</td>
+          <td><span class="badge ${roleBadgeCls(n.uploadedByRole || 'Faculty')}">${esc(n.uploadedByRole || 'Faculty')}</span></td>
+          <td class="xs fw-b text-teal">${esc(n.subject)}</td>
+          <td class="xs"><b>${esc(n.title)}</b>${n.fileName ? `<div class="muted">${esc(n.fileName)}</div>` : ''}</td>
+          <td class="xs">${n.section && n.section !== 'All' ? 'Sec ' + esc(n.section) : 'All'}</td>
+          <td class="xs fw-b">${fmtISTDateTime(n.uploadedAt)}</td>
+          <td class="right"><button type="button" class="btn btn-xs btn-primary" data-act="view-exam-note" data-val="${esc(n.id)}">Open</button></td>
+        </tr>`).join('') || `<tr><td colspan="7" class="small" style="text-align:center;padding:18px">No uploaded notes match this filter.</td></tr>`}</tbody>
+      </table></div>
       <div class="section-head"><span>Trimester ${S.term} Subjects &amp; Revision Topics</span><span class="xs">${filteredSubs.length} subjects</span></div>
       ${filteredSubs.length ? filteredSubs.map(([nm, f, topic, note]) => `<div class="list-row">
         <div><b>${esc(nm)}</b><div class="xs">Faculty: ${esc(f)}</div><p class="small">${esc(topic)}</p></div>
@@ -5293,27 +5479,103 @@ function renderSpecRequests() {
   const own = DB.specializationRequests.filter(r => isChair || r.student === stu.id);
   const cur = studentSpec(stuIdx);
   const pending = own.some(r => r.status === 'Pending');
-  const choices = ['Marketing','Finance','Supply Chain','HR','Media & Comm','Business Analytics'];
-  return `<div class="card">
-    <div class="between mb-2"><h3>${isChair ? 'Specialization Requests (1st Year → 2nd Year)' : 'My Specialization Request (1st Year → 2nd Year)'}</h3>${own.length ? `<button type="button" class="csv-btn" data-act="export-spec-req-csv">${ico('download','ico-sm')}CSV</button>` : ''}</div>
-    ${!isChair ? `<div class="mini-panel mb-3"><div><b>Current major:</b> ${esc(cur.major)} · <b>Current minor:</b> ${esc(cur.minor)}</div></div>
-      ${!pending ? `<form id="spec-req-form" class="grid g-2 mb-3" style="max-width:540px">
-        <label class="fld">Major<select name="major">${choices.slice(0, -1).map(c => `<option value="${c}" ${normBranch(cur.major)===normBranch(c)?'selected':''}>${c}</option>`).join('')}</select></label>
-        <label class="fld">Minor<select name="minor">${choices.map(c => `<option value="${c}" ${normBranch(cur.minor)===normBranch(c)?'selected':''}>${c}</option>`).join('')}</select></label>
-        <div style="grid-column:1/-1"><p class="xs mb-2">Business Analytics is available as a minor only. Major and Minor must be different.</p><button type="submit" class="btn btn-primary btn-sm">Submit request</button></div>
-      </form>` : `<div class="badge b-orange mb-3">You already have a Pending request.</div>`}` : ''}
-    <div class="between flex-wrap gap-2 mb-2"><div class="section-head" style="margin:0;flex:1">${isChair ? 'All requests' : 'Request history'}</div>${searchBoxHtml('spec-req-search', S.specReqSearch, 'Search requests by name, ID, branch…', '260px')}</div>
-    ${(() => {
-      const srq = (S.specReqSearch || '').trim().toLowerCase();
-      const filteredOwn = own.filter(r => !srq || [r.name, r.student, r.major, r.minor, r.status, r.section].join(' ').toLowerCase().includes(srq));
-      return filteredOwn.length ? filteredOwn.map(r => `<div class="list-row">
-      <div><b>${esc(r.name)} · ${esc(r.student)}</b><div class="xs">${r.batch ? `<span class="badge b-teal" style="font-size:10px;padding:1px 6px">${esc(r.batch)}</span> ` : ''}Section ${esc(r.section)} · T${r.term}${r.cgpa != null ? ` · CGPA <b>${Number(r.cgpa).toFixed(2)}</b>` : ''} · ${fmtISTDate(r.submitted)}</div><div class="small">2nd-Year Track — Major · <b class="text-forest">${esc(r.major)}</b> | Minor · <b class="text-teal">${esc(r.minor)}</b></div></div>
-      <div class="flex gap-2">
-        <span class="badge ${r.status==='Approved'?'b-lime':r.status==='Rejected'?'b-red':'b-orange'}">${esc(r.status)}</span>
-        ${canApprove && r.status === 'Pending' ? `<button type="button" class="btn btn-xs btn-primary" data-act="spec-decide" data-id="${esc(r.id)}" data-val="Approved">Approve</button><button type="button" class="btn btn-xs btn-danger" data-act="spec-decide" data-id="${esc(r.id)}" data-val="Rejected">Reject</button>` : ''}
+  const choices = ['Marketing','Finance','Supply Chain','Human Resources','Media','Business Analytics'];
+  const allStudents = chAllStudents();
+
+  const specList = ['Marketing','Finance','Human Resources','Supply Chain','Media','Business Analytics'];
+  const specCounts = {};
+  specList.forEach(sp => { specCounts[sp] = 0; });
+  allStudents.forEach(s => {
+    const s1 = normBranch(s.mj) === 'Logistics & SCM' ? 'Supply Chain' : normBranch(s.mj) === 'Media & Comm' ? 'Media' : normBranch(s.mj);
+    const s2 = normBranch(s.mn) === 'Logistics & SCM' ? 'Supply Chain' : normBranch(s.mn) === 'Media & Comm' ? 'Media' : normBranch(s.mn);
+    if (s1 in specCounts) specCounts[s1]++;
+    if (s2 === 'Business Analytics' && s1 !== 'Business Analytics') specCounts['Business Analytics']++;
+  });
+  const specPieItems = specList.map((name, i) => ({ name, val: name, count: specCounts[name] || 0, color: CHART_PALETTE[i % CHART_PALETTE.length] })).filter(x => x.count > 0);
+  const totalSpecCount = specPieItems.reduce((a, b) => a + b.count, 0);
+
+  const pickedSpec = S.chSpecChartPick || 'Marketing';
+  const secColors = ['#00857C', '#00685E', '#38B2A6', '#F39200', '#A67C52'];
+  const secCountsForSpec = [...SECTION_NAMES].map((sec, idx) => {
+    const count = allStudents.filter(s => {
+      const s1 = normBranch(s.mj) === 'Logistics & SCM' ? 'Supply Chain' : normBranch(s.mj) === 'Media & Comm' ? 'Media' : normBranch(s.mj);
+      const s2 = normBranch(s.mn) === 'Logistics & SCM' ? 'Supply Chain' : normBranch(s.mn) === 'Media & Comm' ? 'Media' : normBranch(s.mn);
+      return s.sec === sec && (pickedSpec === 'Business Analytics' ? s2 === 'Business Analytics' : s1 === pickedSpec);
+    }).length;
+    return { name: 'Section ' + sec, val: sec, count, color: secColors[idx % secColors.length] };
+  });
+  const pickedTotal = secCountsForSpec.reduce((a, b) => a + b.count, 0);
+
+  const srq = (S.specReqSearch || '').trim().toLowerCase();
+  const filteredOwn = own.filter(r => !srq || [r.name, r.student, r.major, r.minor, r.status, r.section, r.batch || ''].join(' ').toLowerCase().includes(srq));
+
+  return `<div class="flex-col gap-3">
+    <div class="grid g-2">
+      <div class="card">
+        <div class="between mb-1"><h3>Course / Specialization Student Count</h3><span class="badge b-teal">${allStudents.length} Active Students</span></div>
+        <p class="xs mb-3">Click any specialization slice to view its section-wise distribution on the right.</p>
+        ${chDonutHtml(specPieItems, totalSpecCount, 'Seats', 'ch-spec-chart-pick')}
       </div>
-    </div>`).join('') : `<p class="small">No requests found.</p>`;
-    })()}
+      <div class="card">
+        <div class="between flex-wrap gap-2 mb-2">
+          <div><h3>Section-wise Students — ${esc(pickedSpec)}</h3><p class="xs">Section A–E breakdown for the selected specialization</p></div>
+          <span class="badge b-orange">${pickedTotal} Students</span>
+        </div>
+        <div class="pill-row mb-3">
+          ${specList.map(sp => `<button type="button" class="ch-pill-btn ${pickedSpec===sp?'active':''}" data-act="ch-spec-chart-pick" data-val="${esc(sp)}">${esc(sp === 'Human Resources' ? 'HR' : sp === 'Business Analytics' ? 'BA' : sp === 'Supply Chain' ? 'SCM' : sp)}</button>`).join('')}
+        </div>
+        ${chDonutHtml(secCountsForSpec.filter(x => x.count > 0), pickedTotal, 'Students', '')}
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="between mb-2"><h3>Section-wise Count Matrix (All Specializations)</h3><span class="xs">Counts from active ${allStudents.length} Management &amp; Media students</span></div>
+      <div class="table-wrap"><table class="tbl-sm spec-matrix-tbl">
+        <thead><tr><th>Specialization</th>${[...SECTION_NAMES].map(c => `<th>Sec ${c}</th>`).join('')}<th>Total</th></tr></thead>
+        <tbody>${specList.map(sp => {
+          const rowVals = [...SECTION_NAMES].map(sec => allStudents.filter(s => {
+            const s1 = normBranch(s.mj) === 'Logistics & SCM' ? 'Supply Chain' : normBranch(s.mj) === 'Media & Comm' ? 'Media' : normBranch(s.mj);
+            const s2 = normBranch(s.mn) === 'Logistics & SCM' ? 'Supply Chain' : normBranch(s.mn) === 'Media & Comm' ? 'Media' : normBranch(s.mn);
+            return s.sec === sec && (sp === 'Business Analytics' ? s2 === 'Business Analytics' : s1 === sp);
+          }).length);
+          const tot = rowVals.reduce((a, b) => a + b, 0);
+          return `<tr class="click-row" data-act="ch-spec-chart-pick" data-val="${esc(sp)}"><td>${esc(sp)}</td>${rowVals.map(v => `<td>${v}</td>`).join('')}<td><b class="text-forest">${tot}</b></td></tr>`;
+        }).join('')}</tbody>
+      </table></div>
+    </div>
+
+    <div class="card">
+      <div class="between flex-wrap gap-2 mb-3">
+        <div>
+          <h3>${isChair ? 'Specialization Requests (1st Year → 2nd Year)' : 'My Specialization Request (1st Year → 2nd Year)'}</h3>
+          <p class="xs">Displays track choices as <b>1</b> and <b>2</b>.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          ${searchBoxHtml('spec-req-search', S.specReqSearch, 'Search student, roll no, 1, 2, section…', '270px')}
+          ${own.length ? `<button type="button" class="csv-btn" data-act="export-spec-req-csv">${ico('download','ico-sm')}CSV</button>` : ''}
+        </div>
+      </div>
+
+      ${!isChair ? `<div class="mini-panel mb-3"><div><b>Current 1:</b> ${esc(cur.major)} · <b>Current 2:</b> ${esc(cur.minor)}</div></div>
+        ${!pending ? `<form id="spec-req-form" class="grid g-2 mb-3" style="max-width:540px">
+          <label class="fld">1<select name="major">${choices.slice(0, -1).map(c => `<option value="${c}" ${normBranch(cur.major)===normBranch(c)?'selected':''}>${c}</option>`).join('')}</select></label>
+          <label class="fld">2<select name="minor">${choices.map(c => `<option value="${c}" ${normBranch(cur.minor)===normBranch(c)?'selected':''}>${c}</option>`).join('')}</select></label>
+          <div style="grid-column:1/-1"><p class="xs mb-2">Business Analytics is available for 2 only. 1 and 2 must be different.</p><button type="submit" class="btn btn-primary btn-sm">Submit Request</button></div>
+        </form>` : `<div class="badge b-orange mb-3">You already have a Pending request.</div>`}` : ''}
+
+      <div class="section-head" style="margin:0 0 8px"><span>${isChair ? 'All Requests' : 'Request History'}</span><span class="xs">${filteredOwn.length} records</span></div>
+      ${filteredOwn.length ? filteredOwn.map(r => `<div class="list-row">
+        <div>
+          <b>${esc(r.name)} · ${esc(r.student)}</b>
+          <div class="xs">${r.batch ? `<span class="badge b-teal" style="font-size:10px;padding:1px 6px">${esc(r.batch)}</span> ` : ''}Section ${esc(r.section)} · T${r.term}${r.cgpa != null ? ` · CGPA <b>${Number(r.cgpa).toFixed(2)}</b>` : ''} · ${fmtISTDate(r.submitted)}</div>
+          <div class="small">1 · <b class="text-forest">${esc(r.major)}</b> &nbsp;|&nbsp; 2 · <b class="text-teal">${esc(r.minor)}</b></div>
+        </div>
+        <div class="flex gap-2">
+          <span class="badge ${r.status==='Approved'?'b-lime':r.status==='Rejected'?'b-red':'b-orange'}">${esc(r.status)}</span>
+          ${canApprove && r.status === 'Pending' ? `<button type="button" class="btn btn-xs btn-primary" data-act="spec-decide" data-id="${esc(r.id)}" data-val="Approved">Approve</button><button type="button" class="btn btn-xs btn-danger" data-act="spec-decide" data-id="${esc(r.id)}" data-val="Rejected">Reject</button>` : ''}
+        </div>
+      </div>`).join('') : `<p class="small">No specialization requests match your search.</p>`}
+    </div>
   </div>`;
 }
 
@@ -6321,14 +6583,14 @@ function renderChairHome() {
         <div class="kpi-val" style="font-size:21px">${rows.length} Total Students</div>
         <div class="xs">${activeSecs.length} sections • ${holds.length} holds • ${cancelledCnt} cancelled</div>
       </button>
-      <button type="button" class="ch-act-card" data-act="ch-jump-teachers">
-        <div class="between" style="width:100%"><span class="kpi-ico" style="background:#e6f7f1;color:var(--forest)">${ico('book')}</span>${ico('chevR','ico-sm muted')}</div>
+      <button type="button" class="ch-act-card ${S.chHomeChartMode==='faculty'?'is-picked':''}" data-act="ch-home-chart" data-val="faculty">
+        <div class="between" style="width:100%"><span class="kpi-ico" style="background:#e6f7f1;color:var(--forest)">${ico('book')}</span><span class="badge ${S.chHomeChartMode==='faculty'?'b-teal':'b-gray'}" style="font-size:10px">${S.chHomeChartMode==='faculty'?'Showing Chart':'View Chart'}</span></div>
         <div class="kpi-val" style="font-size:21px">Faculty Details</div>
-        <div class="xs">${staffCount} Active Teachers • ${deptCount} Departments</div>
+        <div class="xs">${staffCount} Active Teachers • ${deptCount} Specializations</div>
       </button>
-      <button type="button" class="ch-act-card warn" data-act="ch-jump-pill" data-val="ALL">
-        <div class="between" style="width:100%"><span class="kpi-ico" style="background:#fff6e8;color:var(--orange)">${ico('award')}</span>${ico('chevR','ico-sm muted')}</div>
-        <div class="kpi-val" style="font-size:21px">${specSorted.length} Main Subjects</div>
+      <button type="button" class="ch-act-card warn ${S.chHomeChartMode==='spec'?'is-picked':''}" data-act="ch-home-chart" data-val="spec">
+        <div class="between" style="width:100%"><span class="kpi-ico" style="background:#fff6e8;color:var(--orange)">${ico('award')}</span><span class="badge ${S.chHomeChartMode==='spec'?'b-orange':'b-gray'}" style="font-size:10px">${S.chHomeChartMode==='spec'?'Showing Graph':'View Graph'}</span></div>
+        <div class="kpi-val" style="font-size:21px">${specSorted.length} Specializations</div>
         <div class="xs">${specSorted[0] ? esc(specSorted[0].name) + ' (' + specSorted[0].count + ')' : ''}${specSorted[1] ? ' • ' + esc(specSorted[1].name) + ' (' + specSorted[1].count + ')' : ''}</div>
       </button>
       <button type="button" class="ch-act-card warn" data-act="ch-jump-requests">
@@ -6338,24 +6600,101 @@ function renderChairHome() {
       </button>
     </div>
 
-    <div class="grid g-2 mb-3">
-      <div class="card">
-        <div class="between mb-1">
-          <h3>Section-Wise Students</h3>
-          <span class="badge b-teal">${activeSecs.length} Sections</span>
+    ${(() => {
+      if (S.chHomeChartMode === 'faculty') {
+        const facDeptItems = Object.entries(FACULTY_DEPTS).map(([dept, list], idx) => ({
+          name: dept, val: dept, count: list.length, color: CHART_PALETTE[idx % CHART_PALETTE.length]
+        }));
+        const extraCnt = allStaff().filter(n => !FACULTY_NAMES.includes(n)).length;
+        if (extraCnt > 0) facDeptItems.push({ name: 'Added / Visiting Faculty', val: 'Added faculty', count: extraCnt, color: '#64748b' });
+        return `<div class="card mb-3" style="border:1.5px solid #9bd6cd;background:#fbfefd">
+          <div class="between flex-wrap gap-2 mb-3">
+            <div>
+              <h3>Faculty Count by Specialization (Department)</h3>
+              <p class="xs">Click any slice or specialization row to open those teachers inside Faculty and Classes.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" class="btn btn-xs" data-act="ch-jump-teachers">Open Faculty Section →</button>
+              <button type="button" class="btn btn-xs btn-primary" data-act="ch-home-chart" data-val="default">← Back to Section &amp; Gender Charts</button>
+            </div>
+          </div>
+          <div class="grid g-2">
+            <div>${chDonutHtml(facDeptItems, staffCount, 'Faculty', 'ch-jump-fac-dept')}</div>
+            <div class="flex-col gap-2" style="justify-content:center">
+              ${facDeptItems.map(it => {
+                const pct = staffCount ? Math.round(it.count * 100 / staffCount) : 0;
+                return `<button type="button" class="mini-panel" style="width:100%;align-items:center;cursor:pointer" data-act="ch-jump-fac-dept" data-val="${esc(it.val)}">
+                  <div class="flex gap-2" style="min-width:0"><span style="width:10px;height:10px;border-radius:50%;background:${it.color};flex:none"></span><b class="xs truncate">${esc(it.name)}</b></div>
+                  <span class="badge b-teal">${it.count} faculty (${pct}%)</span>
+                </button>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>`;
+      }
+      if (S.chHomeChartMode === 'spec') {
+        const allSpecCounts = {};
+        [...MS_MAJORS, 'Business Analytics'].forEach(sp => { allSpecCounts[sp] = 0; });
+        rows.forEach(s => {
+          allSpecCounts[s.mj] = (allSpecCounts[s.mj] || 0) + 1;
+          if (s.mn === 'Business Analytics' && s.mj !== 'Business Analytics') {
+            allSpecCounts['Business Analytics'] = (allSpecCounts['Business Analytics'] || 0) + 1;
+          }
+        });
+        const specGraphItems = Object.entries(allSpecCounts)
+          .map(([name, count], idx) => ({ name, val: name, count, color: CHART_PALETTE[idx % CHART_PALETTE.length] }))
+          .filter(x => x.count > 0)
+          .sort((a, b) => b.count - a.count);
+        const maxSpecCnt = Math.max(1, ...specGraphItems.map(x => x.count));
+        return `<div class="card mb-3" style="border:1.5px solid #f6d594;background:#fffdf8">
+          <div class="between flex-wrap gap-2 mb-3">
+            <div>
+              <h3>Specialization-Wise Student Count Graph (${esc(batchBadge)})</h3>
+              <p class="xs">Specialization 1 counts plus Business Analytics (Specialization 2). Click any bar or slice to open those students.</p>
+            </div>
+            <div class="flex gap-2">
+              <button type="button" class="btn btn-xs" data-act="go" data-val="spec-requests">Open Specialization Requests →</button>
+              <button type="button" class="btn btn-xs btn-orange" data-act="ch-home-chart" data-val="default">← Back to Section &amp; Gender Charts</button>
+            </div>
+          </div>
+          <div class="grid g-2">
+            <div>
+              <div class="ch-bars-v dashed" style="height:200px">
+                ${specGraphItems.map(it => {
+                  const hPct = Math.max(10, Math.round(it.count * 100 / maxSpecCnt));
+                  return `<button type="button" class="ch-bar-col" data-act="ch-jump-major" data-val="${esc(it.val)}" data-tip="${esc(it.name + ': ' + it.count + ' students')}">
+                    <b class="xs">${it.count}</b>
+                    <div class="ch-bar-stick" style="height:${hPct}%;background:${it.color};max-width:48px"></div>
+                  </button>`;
+                }).join('')}
+              </div>
+              <div class="grid" style="grid-template-columns:repeat(${specGraphItems.length},minmax(0,1fr));gap:4px;text-align:center;margin-top:6px">
+                ${specGraphItems.map(it => `<div class="xs fw-b truncate" title="${esc(it.name)}">${esc(it.name.replace('Human Resources','HR').replace('Business Analytics','BA').replace('Supply Chain','SCM'))}</div>`).join('')}
+              </div>
+            </div>
+            <div>${chDonutHtml(specSorted, rows.length, 'Students', 'ch-jump-major')}</div>
+          </div>
+        </div>`;
+      }
+      return `<div class="grid g-2 mb-3">
+        <div class="card">
+          <div class="between mb-1">
+            <h3>Section-Wise Students</h3>
+            <span class="badge b-teal">${activeSecs.length} Sections</span>
+          </div>
+          <p class="xs mb-3">Click any section to view its students</p>
+          ${chDonutHtml(sectionPieItems, rows.length, 'Students', 'ch-jump-sec')}
         </div>
-        <p class="xs mb-3">Click any section to view its students</p>
-        ${chDonutHtml(sectionPieItems, rows.length, 'Students', 'ch-jump-sec')}
-      </div>
-      <div class="card">
-        <div class="between mb-1">
-          <h3>Male / Female Count</h3>
-          <span class="badge b-orange">${esc(batchBadge)}</span>
+        <div class="card">
+          <div class="between mb-1">
+            <h3>Male / Female Count</h3>
+            <span class="badge b-orange">${esc(batchBadge)}</span>
+          </div>
+          <p class="xs mb-3">Gender distribution across active students (click to filter)</p>
+          ${chDonutHtml(genderPieItems, rows.length, 'Total', 'ch-jump-gender')}
         </div>
-        <p class="xs mb-3">Gender distribution across active students (click to filter)</p>
-        ${chDonutHtml(genderPieItems, rows.length, 'Total', 'ch-jump-gender')}
-      </div>
-    </div>
+      </div>`;
+    })()}
 
     <div class="grid g-hero-split mb-3">
       <div class="card">
@@ -6583,28 +6922,36 @@ function renderChairStudents() {
 }
 
 function renderChairMarks() {
-  const rule = chGetRule(S.chBatch);
-  const ruleKey = S.chBatch === 'All' ? '2025-27' : S.chBatch;
-  const activeTab = (S.chMarksSub === 'internship') ? 'internship' : 'rules';
+  const activeTab = (S.chMarksSub === 'internship') ? 'internship' : 'split';
   const subTabs = [
-    ['rules', 'Grading Rules'],
+    ['split', 'Subjects & Marks Split'],
     ['internship', 'Internship & Project']
   ];
   let body = '';
-  if (activeTab === 'rules') {
-    body = `<form id="ch-rules-form" class="card flex-col gap-3" data-batch="${esc(ruleKey)}">
-      <div class="ch-warn-box"><span>Changes here apply only to <b>Batch ${esc(ruleKey)}</b>. Older batches stay safe and untouched.</span></div>
-      <div class="grid g-4 keep-2">
-        <label class="fld">Passing Grade (out of 6)<input name="passingCgpa" type="number" step="0.1" min="0" max="6" value="${rule.passingCgpa}"></label>
-        <label class="fld">Credits for Degree<input name="minCredits" type="number" step="1" min="1" value="${rule.minCredits}"></label>
-        <label class="fld">Min Attendance %<input name="minAttendance" type="number" step="1" min="0" max="100" value="${rule.minAttendance}"></label>
-        <label class="fld">Internship Pass Marks<input name="sipPassMarks" type="number" step="1" min="0" max="100" value="${rule.sipPassMarks}"></label>
+  if (activeTab === 'split') {
+    body = `<div class="flex-col gap-3">
+      <div class="between flex-wrap gap-2">
+        <div>
+          <h3>Subject Weightage &amp; Marks Split</h3>
+          <p class="xs">Manage internal / exam marks distribution and lock or unlock subject mark sheets.</p>
+        </div>
+        <span class="badge b-teal">${DB.chairSubjects.length} Subjects Configured</span>
       </div>
-      <div class="mini-panel" style="background:#f7fcfa;border-color:#cfe5de">
-        <div class="xs"><b>Grading Scale Reference (6-Point Scale):</b> A+ (6.0) • A (5.0) • B+ (4.0) • B (3.0) • C+ (2.0) • C (1.0) • F (0.0 — Re-Exam Required). Internal &amp; End-Term percentage weights are managed under <b>Faculty and Classes → Subjects &amp; Marks Split</b>.</div>
+      <div class="grid g-2">
+        ${DB.chairSubjects.map(sub => `<div class="ch-subj-card">
+          <div>
+            <div class="between"><span class="xs fw-b text-teal">${esc(sub.code)} • ${esc(sub.section)}</span><span class="badge ${sub.locked?'b-lime':'b-orange'}">${sub.locked?'Marks Locked':'Marks Open'}</span></div>
+            <h3 class="mt-1">${esc(sub.name)}</h3>
+            <p class="xs">Faculty: <b>${esc(sub.teacher)}</b></p>
+            <div class="flex flex-wrap gap-1 mt-2">${sub.split.map(sp => `<span class="badge b-gray">${esc(sp.name)}: ${sp.pct}%</span>`).join('')}</div>
+          </div>
+          <div class="flex gap-2">
+            <button type="button" class="btn btn-sm grow" style="background:#e6f7f1;color:var(--forest);border-color:#bfe3d9" data-act="ch-edit-split" data-val="${sub.id}">Edit Marks Split</button>
+            <button type="button" class="btn btn-sm" data-act="ch-toggle-lock" data-val="${sub.id}" title="${sub.locked?'Unlock Marks':'Lock Marks'}">${ico(sub.locked?'unlock':'lock','ico-sm')}${sub.locked?'Unlock':'Lock'}</button>
+          </div>
+        </div>`).join('')}
       </div>
-      <div class="flex" style="justify-content:flex-end"><button type="submit" class="btn btn-primary">${ico('checkOnly','ico-sm')}Save Rules &amp; Update Batch</button></div>
-    </form>`;
+    </div>`;
   } else {
     const rows = chBatchRows().slice(0, 120);
     body = `<div class="card">
@@ -6617,7 +6964,7 @@ function renderChairMarks() {
             <td><b>${esc(s.n)}</b><div class="xs muted">${esc(s.r)}</div></td>
             <td class="xs">${esc(s.sc)}</td>
             <td class="small fw-b">${esc(s.sipCompany)}</td>
-            <td>${tot > 0 ? `<b style="color:${tot<rule.sipPassMarks?'#b91c1c':'var(--forest)'}">${tot}</b> <span class="xs muted">(${s.sipReport}+${s.sipViva})</span>` : '—'}</td>
+            <td>${tot > 0 ? `<b>${tot}</b> <span class="xs muted">(${s.sipReport}+${s.sipViva})</span>` : '—'}</td>
             <td class="xs">${esc(s.dissGuide)}</td>
             <td class="xs fw-b">${s.dissMeetings}</td>
             <td><span class="badge b-teal">${esc(s.dissGrade)}</span></td>
@@ -6667,30 +7014,145 @@ function renderChairResults() {
   </div>`;
 }
 
+
 function renderChairClasses() {
+  const mode = ['fac-subj','subj-fac','sec-fac','history'].includes(S.chClassesSub) ? S.chClassesSub : 'fac-subj';
+  const view = S.chFacView === 'list' ? 'list' : 'tile';
+  const q = (S.chFacSearch || '').trim().toLowerCase();
+  const subs = subjectsFor(S.term, 'A');
+  const staff = allStaff();
+  const facMeta = {};
+  Object.entries(FACULTY_DEPTS).forEach(([dept, list]) => {
+    list.forEach(([name, degree, focus]) => { facMeta[name] = { dept, degree, focus }; });
+  });
+  staff.forEach(n => { if (!facMeta[n]) facMeta[n] = { dept: 'Added / Visiting Faculty', degree: 'Faculty', focus: 'Visiting / Assigned courses' }; });
+
   const subTabs = [
-    ['subjects', 'Subjects & Marks Split'],
-    ['teachers', 'Teachers & Section Matrix'],
+    ['fac-subj', 'Faculty-wise Subjects'],
+    ['subj-fac', 'Subject-wise Faculty'],
+    ['sec-fac', 'Section-wise Faculty'],
     ['history', `Subject History (${DB.subjectHistory.length})`]
   ];
+
+  const toolbar = mode !== 'history' ? `<div class="card card-tight mb-3">
+    <div class="between flex-wrap gap-2">
+      ${searchBoxHtml('ch-fac-search', S.chFacSearch, 'Search faculty, department, subject, or section…', '340px')}
+      <div class="flex flex-wrap gap-2">
+        <select data-act="fac-dept-f" aria-label="Filter specialization">
+          <option value="">All Specializations</option>
+          ${Object.keys(FACULTY_DEPTS).map(d => `<option value="${esc(d)}" ${S.facDeptFilter===d?'selected':''}>${esc(d)}</option>`).join('')}
+          <option value="Added / Visiting Faculty" ${S.facDeptFilter==='Added / Visiting Faculty'?'selected':''}>Added / Visiting</option>
+        </select>
+        <div class="ch-view-tog" role="group" aria-label="View mode">
+          <button type="button" class="${view==='tile'?'active':''}" data-act="ch-fac-view" data-val="tile">${ico('grid','ico-sm')}Tile</button>
+          <button type="button" class="${view==='list'?'active':''}" data-act="ch-fac-view" data-val="list">${ico('list','ico-sm')}List</button>
+        </div>
+      </div>
+    </div>
+    <form id="add-fac-form" class="flex flex-wrap gap-2 mt-2" style="padding:10px;background:#f7faf9;border:1px solid var(--border);border-radius:10px">
+      <input name="person" placeholder="Add new faculty member name…" maxlength="65" required style="flex:1;min-width:200px">
+      <button type="submit" class="btn btn-primary btn-sm">${ico('plus','ico-sm')}Add Faculty</button>
+    </form>
+    ${S.facMgrMsg ? `<p role="status" class="${S.facMgrTone === 'err' ? 'adm-alert-err' : 'adm-alert-ok'}" style="margin:8px 0 0">${esc(S.facMgrMsg)}</p>` : ''}
+  </div>` : '';
+
   let body = '';
-  if (S.chClassesSub === 'subjects') {
-    body = `<div class="grid g-2">
-      ${DB.chairSubjects.map(sub => `<div class="ch-subj-card">
-        <div>
-          <div class="between"><span class="xs fw-b text-teal">${esc(sub.code)} • ${esc(sub.section)}</span><span class="badge ${sub.locked?'b-lime':'b-orange'}">${sub.locked?'Marks Locked':'Marks Open'}</span></div>
-          <h3 class="mt-1">${esc(sub.name)}</h3>
-          <p class="xs">Teacher: <b>${esc(sub.teacher)}</b></p>
-          <div class="flex flex-wrap gap-1 mt-2">${sub.split.map(sp => `<span class="badge b-gray">${esc(sp.name)}: ${sp.pct}%</span>`).join('')}</div>
-        </div>
-        <div class="flex gap-2">
-          <button type="button" class="btn btn-sm grow" style="background:#e6f7f1;color:var(--forest);border-color:#bfe3d9" data-act="ch-edit-split" data-val="${sub.id}">Edit Marks Split</button>
-          <button type="button" class="btn btn-sm" data-act="ch-toggle-lock" data-val="${sub.id}" title="${sub.locked?'Unlock Marks':'Lock Marks'}">${ico(sub.locked?'unlock':'lock','ico-sm')}${sub.locked?'Unlock':'Lock'}</button>
-        </div>
-      </div>`).join('')}
-    </div>`;
-  } else if (S.chClassesSub === 'teachers') {
-    body = renderFacultyManager();
+  if (mode === 'fac-subj') {
+    const items = staff.map(name => {
+      const m = facMeta[name];
+      const assigns = getFacultyAssignments(name, S.term);
+      return { name, ...m, assigns };
+    }).filter(x => {
+      if (S.facDeptFilter && x.dept !== S.facDeptFilter) return false;
+      const hay = [x.name, x.dept, x.degree, x.focus, ...x.assigns.map(a => a.course + ' Sec ' + a.section)].join(' ').toLowerCase();
+      return !q || hay.includes(q);
+    });
+    body = view === 'tile'
+      ? `<div class="grid g-3">${items.map(it => `<div class="card card-tight flex-col gap-2">
+          <div class="between"><b style="font-size:14.5px">${esc(it.name)}</b><span class="badge ${it.assigns.length?'b-teal':'b-gray'}">${it.assigns.length} slot${it.assigns.length===1?'':'s'}</span></div>
+          <div class="xs fw-b text-forest">${esc(it.dept)}</div>
+          <div class="xs muted">${esc(it.degree)}${it.focus ? ' · ' + esc(it.focus) : ''}</div>
+          <div class="flex flex-wrap gap-1 mt-1" style="border-top:1px solid var(--border);padding-top:8px">
+            ${it.assigns.length ? it.assigns.map(a => `<span class="badge b-lime" style="font-size:10.5px">${esc(a.course)} · Sec ${esc(a.section)}</span>`).join('') : `<span class="xs muted">No subjects assigned in T${S.term}</span>`}
+          </div>
+          <div class="flex gap-2 mt-1">
+            <button type="button" class="btn btn-xs" data-act="ch-view-fac-tt" data-val="${esc(it.name)}">${ico('clock','ico-sm')}View Timetable</button>
+          </div>
+        </div>`).join('') || `<div class="card"><p class="small">No faculty match your search.</p></div>`}</div>`
+      : `<div class="card"><div class="table-wrap"><table>
+          <thead><tr><th>Faculty Name</th><th>Specialization / Dept</th><th>Assigned Subjects &amp; Sections (T${S.term})</th><th class="right">Timetable</th></tr></thead>
+          <tbody>${items.map(it => `<tr>
+            <td><b>${esc(it.name)}</b><div class="xs muted">${esc(it.degree)}</div></td>
+            <td class="xs">${esc(it.dept)}</td>
+            <td><div class="flex flex-wrap gap-1">${it.assigns.length ? it.assigns.map(a => `<span class="badge b-teal" style="font-size:10.5px">${esc(a.course)} · Sec ${esc(a.section)}</span>`).join('') : `<span class="xs muted">—</span>`}</div></td>
+            <td class="right"><button type="button" class="btn btn-xs" data-act="ch-view-fac-tt" data-val="${esc(it.name)}">Timetable →</button></td>
+          </tr>`).join('') || `<tr><td colspan="4" class="small" style="text-align:center;padding:24px">No faculty match your search.</td></tr>`}</tbody>
+        </table></div></div>`;
+  } else if (mode === 'subj-fac') {
+    const items = subs.map(([course, , topic], ci) => {
+      const mapping = [...SECTION_NAMES].map((sec, sIdx) => ({ sec, fac: teacherFor(S.term, course, sec, ci, sIdx) }));
+      return { course, topic, ci, mapping };
+    }).filter(x => {
+      if (S.facDeptFilter && !x.mapping.some(m => facMeta[m.fac]?.dept === S.facDeptFilter)) return false;
+      const hay = [x.course, x.topic, ...x.mapping.map(m => 'Sec ' + m.sec + ' ' + m.fac)].join(' ').toLowerCase();
+      return !q || hay.includes(q);
+    });
+    body = view === 'tile'
+      ? `<div class="grid g-2">${items.map(it => `<div class="card flex-col gap-2">
+          <div class="between"><div><h3>${esc(it.course)}</h3><div class="xs muted">${esc(it.topic)}</div></div><span class="badge b-teal">Trimester ${S.term}</span></div>
+          <div class="flex-col gap-1 mt-1">
+            ${it.mapping.map(m => {
+              const usedElse = it.mapping.filter(o => o.sec !== m.sec).map(o => o.fac);
+              return `<div class="between gap-2 mini-panel" style="padding:7px 10px;align-items:center">
+                <span class="badge b-gray">Section ${esc(m.sec)}</span>
+                <select aria-label="${esc(it.course)} · Section ${m.sec}" data-act="assign-fac" data-course="${esc(it.course)}" data-sec="${m.sec}" style="flex:1;padding:5px 8px;font-size:12px">
+                  ${staff.filter(n => n === m.fac || !usedElse.includes(n)).map(n => `<option value="${esc(n)}" ${n===m.fac?'selected':''}>${esc(n)}</option>`).join('')}
+                </select>
+              </div>`;
+            }).join('')}
+          </div>
+        </div>`).join('') || `<div class="card"><p class="small">No subjects match your search.</p></div>`}</div>`
+      : `<div class="card"><div class="fac-matrix-wrap"><table class="fac-matrix-tbl">
+          <thead><tr><th>Subject / Course</th>${[...SECTION_NAMES].map(sec => `<th>Section ${sec}</th>`).join('')}</tr></thead>
+          <tbody>${items.map(it => `<tr>
+            <td><div>${esc(it.course)}</div><div class="xs muted" style="font-weight:400">Trimester ${S.term}</div></td>
+            ${it.mapping.map(m => {
+              const usedElse = it.mapping.filter(o => o.sec !== m.sec).map(o => o.fac);
+              return `<td><select aria-label="${esc(it.course)} · Section ${m.sec}" data-act="assign-fac" data-course="${esc(it.course)}" data-sec="${m.sec}">
+                ${staff.filter(n => n === m.fac || !usedElse.includes(n)).map(n => `<option value="${esc(n)}" ${n===m.fac?'selected':''}>${esc(n)}</option>`).join('')}
+              </select></td>`;
+            }).join('')}
+          </tr>`).join('') || `<tr><td colspan="6" class="small" style="text-align:center;padding:24px">No subjects match your search.</td></tr>`}</tbody>
+        </table></div></div>`;
+  } else if (mode === 'sec-fac') {
+    const items = [...SECTION_NAMES].map((sec, sIdx) => {
+      const list = subs.map(([course], ci) => ({ course, fac: teacherFor(S.term, course, sec, ci, sIdx), dept: facMeta[teacherFor(S.term, course, sec, ci, sIdx)]?.dept || '' }));
+      const stuCount = chBatchRows().filter(s => s.sec === sec).length;
+      return { sec, list, stuCount };
+    }).filter(x => {
+      const hay = ['Section ' + x.sec, ...x.list.map(l => l.course + ' ' + l.fac + ' ' + l.dept)].join(' ').toLowerCase();
+      return (!q || hay.includes(q)) && (!S.facDeptFilter || x.list.some(l => l.dept === S.facDeptFilter));
+    });
+    body = view === 'tile'
+      ? `<div class="grid g-2">${items.map(it => `<div class="card flex-col gap-2">
+          <div class="between"><h3>Section ${esc(it.sec)} Faculty Roster</h3><span class="badge b-teal">${it.stuCount} Students • ${it.list.length} Subjects</span></div>
+          <div class="flex-col gap-1">
+            ${it.list.map(l => `<div class="between mini-panel" style="padding:8px 11px;align-items:center">
+              <div><b class="xs">${esc(l.course)}</b><div class="xs muted">${esc(l.dept)}</div></div>
+              <button type="button" class="stu-link-btn xs" data-act="ch-view-fac-tt" data-val="${esc(l.fac)}">${esc(l.fac)}</button>
+            </div>`).join('')}
+          </div>
+        </div>`).join('')}</div>`
+      : `<div class="card"><div class="table-wrap"><table>
+          <thead><tr><th>Section</th><th>Subject</th><th>Assigned Faculty</th><th>Department</th><th class="right">Timetable</th></tr></thead>
+          <tbody>${items.flatMap(it => it.list.map(l => `<tr>
+            <td><span class="badge b-teal">Section ${esc(it.sec)}</span></td>
+            <td><b>${esc(l.course)}</b></td>
+            <td class="fw-b">${esc(l.fac)}</td>
+            <td class="xs">${esc(l.dept)}</td>
+            <td class="right"><button type="button" class="btn btn-xs" data-act="ch-view-fac-tt" data-val="${esc(l.fac)}">View →</button></td>
+          </tr>`)).join('')}</tbody>
+        </table></div></div>`;
   } else {
     const fSel = S.chSubjHistFac || 'ALL';
     const hist = DB.subjectHistory.filter(h => fSel === 'ALL' || h.faculty === fSel || h.prevFaculty === fSel);
@@ -6703,7 +7165,7 @@ function renderChairClasses() {
         <div class="flex flex-wrap gap-2">
           <select data-act="ch-subj-hist-fac" aria-label="Filter by faculty">
             <option value="ALL">All Faculty</option>
-            ${allStaff().map(f => `<option value="${esc(f)}" ${fSel===f?'selected':''}>${esc(f)}</option>`).join('')}
+            ${staff.map(f => `<option value="${esc(f)}" ${fSel===f?'selected':''}>${esc(f)}</option>`).join('')}
           </select>
           <button type="button" class="csv-btn" data-act="ch-export-subj-hist">${ico('download','ico-sm')}CSV</button>
         </div>
@@ -6722,7 +7184,7 @@ function renderChairClasses() {
       </table></div>
     </div>`;
   }
-  return `<div class="seg mb-3">${subTabs.map(([id, lbl]) => `<button type="button" class="${S.chClassesSub===id?'active':''}" data-act="ch-classes-sub" data-val="${id}">${lbl}</button>`).join('')}</div>${body}`;
+  return `<div class="seg mb-3">${subTabs.map(([id, lbl]) => `<button type="button" class="${mode===id?'active':''}" data-act="ch-classes-sub" data-val="${id}">${lbl}</button>`).join('')}</div>${toolbar}${body}`;
 }
 
 function chStuAttendanceStats(stu) {
@@ -6741,6 +7203,33 @@ function chStuAttendanceStats(stu) {
   return { doj, present, absent, preJoin, total, pct, isLate: (stu.b === '2026-28' && doj > '2026-06-15') };
 }
 
+function chStuSubjectAttendance(stu) {
+  const doj = stu.jd || (stu.b === '2026-28' ? '2026-06-15' : '2025-06-16');
+  const logs = DB.classAttendanceLogs || [];
+  const subs = subjectsFor(S.term, stu.sec);
+  return subs.map(([course, faculty]) => {
+    const h = chHash(stu.r + '|' + course + '|att');
+    const relLogs = logs.filter(lg => lg.batch === stu.b && lg.section === stu.sec && lg.course === course && lg.date >= doj);
+    const preLogs = logs.filter(lg => lg.batch === stu.b && lg.section === stu.sec && lg.course === course && lg.date < doj).length;
+    let pLive = 0, aLive = 0;
+    relLogs.forEach(lg => {
+      const rec = (lg.records || []).find(r => r.rollNo === stu.r);
+      if (rec?.status === 'P') pLive++;
+      else if (rec?.status === 'A') aLive++;
+    });
+    const latePenalty = (stu.b === '2026-28' && doj > '2026-06-15') ? Math.min(6, Math.max(1, Math.round((dateObjFromIso(doj) - dateObjFromIso('2026-06-15')) / (86400000 * 3)))) : 0;
+    const baseTotal = Math.max(8, 18 - latePenalty + (h % 5));
+    const basePct = Math.max(58, Math.min(98, (stu.attendance || 82) + ((h % 17) - 8)));
+    const basePresent = Math.round(baseTotal * basePct / 100);
+    const baseAbsent = baseTotal - basePresent;
+    const present = basePresent + pLive;
+    const absent = baseAbsent + aLive;
+    const total = present + absent;
+    const pct = total ? Math.round(present * 100 / total) : 100;
+    return { course, faculty, doj, preJoin: preLogs + latePenalty, present, absent, total, pct };
+  });
+}
+
 function renderChairAttendanceNew() {
   const rule = chGetRule(S.chBatch);
   const sub = S.chAttSub || 'mark';
@@ -6748,30 +7237,37 @@ function renderChairAttendanceNew() {
   const allStu = chAllStudents();
   const secOptions = batchKey === '2026-28' ? ['A','B','C'] : ['A','B','C','D','E'];
   if (!secOptions.includes(S.chAttSec)) S.chAttSec = 'A';
-  const markRoster = allStu.filter(s => s.b === batchKey && s.sec === S.chAttSec);
+  const mq = (S.chAttMarkSearch || '').trim().toLowerCase();
+  const fullMarkRoster = allStu.filter(s => s.b === batchKey && s.sec === S.chAttSec);
+  const markRoster = fullMarkRoster.filter(s => !mq || [s.n, s.r, s.em, s.jd].join(' ').toLowerCase().includes(mq));
   const stuTabRows = chBatchRows().filter(s => {
     const okS = S.chAttStuSec === 'ALL' || s.sec === S.chAttStuSec;
     const q = (S.chAttStuSearch || '').trim().toLowerCase();
-    return okS && (!q || [s.n, s.r, s.sec, s.jd].join(' ').toLowerCase().includes(q));
+    return okS && (!q || [s.n, s.r, s.sec, s.jd, s.sc].join(' ').toLowerCase().includes(q));
   });
   const lateCnt = allStu.filter(s => s.b === '2026-28' && s.jd > '2026-06-15').length;
-  const facRows = DB.facultyAttendanceSeed || [];
-  const facPresent = facRows.filter(f => f.status === 'Present').length;
+  const fq = (S.chAttFacSearch || '').trim().toLowerCase();
+  const facRowsAll = DB.facultyAttendanceSeed || [];
+  const facRows = facRowsAll.filter(f => !fq || [f.name, f.dept, f.type, f.status].join(' ').toLowerCase().includes(fq));
+  const facPresent = facRowsAll.filter(f => f.status === 'Present').length;
+  const emq = (S.chAttMailSearch || '').trim().toLowerCase();
+  const mailsFiltered = (DB.absenceEmails || []).filter(m => !emq || [m.to, m.studentName, m.rollNo, m.course, m.section, m.date].join(' ').toLowerCase().includes(emq));
   const mailCount = (DB.absenceEmails || []).length;
+  const pendingTasks = (DB.facultyTasks || []).filter(t => t.status !== 'Completed').length;
 
   let body = '';
   if (sub === 'mark') {
-    const activeCount = markRoster.filter(s => S.chAttDate >= s.jd).length;
-    const preJoinCount = markRoster.length - activeCount;
-    const absentDraftCnt = markRoster.filter(s => S.chAttDate >= s.jd && S.chAttDraft[s.r] === 'A').length;
+    const activeCount = fullMarkRoster.filter(s => S.chAttDate >= s.jd).length;
+    const preJoinCount = fullMarkRoster.length - activeCount;
+    const absentDraftCnt = fullMarkRoster.filter(s => S.chAttDate >= s.jd && S.chAttDraft[s.r] === 'A').length;
     const curFac = teacherFor(S.term, S.chAttCourse, S.chAttSec, Math.max(0, COURSES.findIndex(c => c[0] === S.chAttCourse)), SECTION_NAMES.indexOf(S.chAttSec));
     body = `<div class="card mb-3">
       <div class="between flex-wrap gap-2 mb-3">
         <div>
           <h3>Mark Class Attendance &amp; Auto-Mail Absent Students</h3>
-          <p class="xs">Students whose Joining Date is after the selected class date show as <b>Not Joined Yet</b> and are excluded from absence emails and percentages.</p>
+          <p class="xs">Click any <b>Student Name</b> to view their subject-wise attendance pop-up. Students joining after ${esc(S.chAttDate)} are auto-excluded.</p>
         </div>
-        <span class="badge b-orange">${absentDraftCnt} Absent Selected (Email Ready)</span>
+        <span class="badge b-orange">${absentDraftCnt} Absent Selected</span>
       </div>
       <div class="grid g-4 keep-2 mb-3">
         <label class="fld">Batch<select data-act="ch-att-batch"><option value="2025-27" ${batchKey==='2025-27'?'selected':''}>Batch 2025–27</option><option value="2026-28" ${batchKey==='2026-28'?'selected':''}>Batch 2026–28</option></select></label>
@@ -6780,20 +7276,21 @@ function renderChairAttendanceNew() {
         <label class="fld">Class Date<input type="date" value="${esc(S.chAttDate)}" data-act="ch-att-date"></label>
       </div>
       <div class="between flex-wrap gap-2 mb-3 mini-panel" style="background:#f5fbf9;border-color:#c6e5dc">
-        <div class="xs"><b>Faculty:</b> ${esc(curFac)} • <b>Roster:</b> ${activeCount} Active${preJoinCount ? ` • <span class="text-orange">${preJoinCount} Not Joined Yet on ${esc(S.chAttDate)}</span>` : ''}</div>
+        ${searchBoxHtml('ch-att-mark-search', S.chAttMarkSearch, 'Search student name, roll no, email…', '280px')}
         <div class="flex flex-wrap gap-2">
+          <span class="xs"><b>Faculty:</b> ${esc(curFac)} • ${activeCount} Active${preJoinCount ? ` • <b class="text-orange">${preJoinCount} Not Joined Yet</b>` : ''}</span>
           <button type="button" class="btn btn-xs" data-act="ch-att-all-p">Mark All Present</button>
-          <button type="button" class="btn btn-primary btn-sm" data-act="ch-att-save">${ico('send','ico-sm')}Save Attendance &amp; Send Absence Mails (${absentDraftCnt})</button>
+          <button type="button" class="btn btn-primary btn-sm" data-act="ch-att-save">${ico('send','ico-sm')}Save &amp; Mail Absent (${absentDraftCnt})</button>
         </div>
       </div>
       <div class="table-wrap" style="max-height:460px;overflow-y:auto"><table class="tbl-sm">
-        <thead><tr><th>Roll No</th><th>Student &amp; Email</th><th>Joining Date</th><th>Status on ${esc(S.chAttDate)}</th></tr></thead>
+        <thead><tr><th>Roll No</th><th>Student &amp; Email (Click Name for Subject Attendance)</th><th>Joining Date</th><th>Status on ${esc(S.chAttDate)}</th></tr></thead>
         <tbody>${markRoster.map(stu => {
           const nj = S.chAttDate < stu.jd;
           const st = nj ? 'NJ' : (S.chAttDraft[stu.r] === 'A' ? 'A' : 'P');
           return `<tr>
             <td class="xs fw-b" style="font-family:monospace">${esc(stu.r)}</td>
-            <td><b>${esc(stu.n)}</b><div class="xs muted">${esc(stu.em)}</div></td>
+            <td><button type="button" class="stu-link-btn" data-act="ch-open-stu-att-popup" data-val="${esc(chKeyOf(stu))}">${esc(stu.n)}</button><div class="xs muted">${esc(stu.em)}</div></td>
             <td><span class="badge ${stu.jds==='Excel'?'b-teal':'b-gray'}">${esc(stu.jd)}</span>${stu.b==='2026-28' && stu.jd>'2026-06-15' ? ' <span class="badge b-orange" style="font-size:9px">Late</span>' : ''}</td>
             <td>${nj
               ? `<span class="badge b-gray">Not Joined Yet (Excluded)</span>`
@@ -6802,39 +7299,45 @@ function renderChairAttendanceNew() {
                   <button type="button" class="${st==='A'?'on-a':''}" data-act="ch-att-mark" data-roll="${esc(stu.r)}" data-val="A">Absent</button>
                 </div>`}</td>
           </tr>`;
-        }).join('')}</tbody>
+        }).join('') || `<tr><td colspan="4" class="small" style="text-align:center;padding:24px">No students match your search.</td></tr>`}</tbody>
       </table></div>
     </div>`;
   } else if (sub === 'students') {
     body = `<div class="card">
       <div class="between flex-wrap gap-2 mb-3">
-        <div><h3>Student Attendance &amp; Joining Dates</h3><p class="xs">2026–28 Reporting Dates pulled from Excel (${lateCnt} late joiners flagged). Click any student to edit their Joining Date.</p></div>
+        <div><h3>Student Attendance &amp; Joining Dates</h3><p class="xs">Click any <b>Student Name</b> to open their subject-wise attendance pop-up (${lateCnt} late joiners flagged in 2026–28).</p></div>
         <div class="flex flex-wrap gap-2">
           ${searchBoxHtml('ch-att-stu-search', S.chAttStuSearch, 'Search student, roll no, date…', '250px')}
           <select data-act="ch-att-stu-sec"><option value="ALL">All Sections</option>${['A','B','C','D','E'].map(c => `<option value="${c}" ${S.chAttStuSec===c?'selected':''}>Section ${c}</option>`).join('')}</select>
         </div>
       </div>
       <div class="table-wrap" style="max-height:520px;overflow-y:auto"><table class="tbl-sm">
-        <thead><tr><th>Roll No</th><th>Student</th><th>Sec</th><th>Joining Date</th><th>Sessions (Post-Join)</th><th>Attendance %</th><th class="right">Status</th></tr></thead>
+        <thead><tr><th>Roll No</th><th>Student (Click for Subject Attendance)</th><th>Sec</th><th>Joining Date</th><th>Sessions</th><th>Attendance %</th><th class="right">Status</th></tr></thead>
         <tbody>${stuTabRows.slice(0, 140).map(s => {
           const st = chStuAttendanceStats(s);
           const low = st.pct < rule.minAttendance;
-          return `<tr class="click-row" data-act="ch-open-drawer" data-val="${esc(chKeyOf(s))}">
+          return `<tr>
             <td style="font-family:monospace" class="xs fw-b">${esc(s.r)}</td>
-            <td><b>${esc(s.n)}</b><div class="xs muted">${esc(s.sc)}</div></td>
+            <td><button type="button" class="stu-link-btn" data-act="ch-open-stu-att-popup" data-val="${esc(chKeyOf(s))}">${esc(s.n)}</button><div class="xs muted">${esc(s.sc)}</div></td>
             <td>Sec ${esc(s.sec)}</td>
-            <td><span class="badge ${s.jds==='Excel'?'b-teal':'b-gray'}">${esc(st.doj)}</span>${st.isLate ? ' <span class="badge b-orange" style="font-size:9px">Late Joiner</span>' : ''}${st.preJoin ? `<div class="xs muted">${st.preJoin} pre-join excl.</div>` : ''}</td>
-            <td class="xs">${st.total ? `${st.present}P / ${st.absent}A (${st.total})` : 'Baseline'}</td>
+            <td><span class="badge ${s.jds==='Excel'?'b-teal':'b-gray'}">${esc(st.doj)}</span>${st.isLate ? ' <span class="badge b-orange" style="font-size:9px">Late</span>' : ''}</td>
+            <td class="xs">${st.total ? `${st.present}P / ${st.absent}A (${st.total})` : 'View Popup'}</td>
             <td><div class="flex gap-2" style="flex-wrap:nowrap"><div class="bar-track" style="width:90px"><div class="bar-fill" style="width:${st.pct}%;background:${low?'#F39200':'#00857C'}"></div></div><b class="xs" style="color:${low?'#b45309':'var(--forest)'}">${st.pct}%</b></div></td>
             <td class="right"><span class="badge ${low?'b-orange':'b-lime'}">${low?'Low Att.':'On Track'}</span></td>
           </tr>`;
-        }).join('')}</tbody>
+        }).join('') || `<tr><td colspan="7" class="small" style="text-align:center;padding:24px">No students match your search.</td></tr>`}</tbody>
       </table></div>
     </div>`;
   } else if (sub === 'faculty') {
     body = `<div class="flex-col gap-3">
       <div class="card">
-        <div class="between mb-2"><h3>Daily Faculty Attendance Roster</h3><span class="badge b-lime">${facPresent} / ${facRows.length} Present Today</span></div>
+        <div class="between flex-wrap gap-2 mb-3">
+          <h3>Daily Faculty Attendance Roster</h3>
+          <div class="flex flex-wrap gap-2">
+            ${searchBoxHtml('ch-att-fac-search', S.chAttFacSearch, 'Search faculty name, dept, status…', '250px')}
+            <span class="badge b-lime">${facPresent} / ${facRowsAll.length} Present Today</span>
+          </div>
+        </div>
         <div class="table-wrap"><table>
           <thead><tr><th>Faculty Name</th><th>Department</th><th>Type</th><th>Days Present</th><th>Last Punch</th><th class="right">Today</th></tr></thead>
           <tbody>${facRows.map(f => `<tr>
@@ -6844,80 +7347,118 @@ function renderChairAttendanceNew() {
             <td class="fw-b">${f.present} / ${f.total}</td>
             <td class="xs">${esc(f.lastPunch)}</td>
             <td class="right"><span class="badge ${f.status==='Present'?'b-lime':'b-orange'}">${esc(f.status)}</span></td>
-          </tr>`).join('')}</tbody>
+          </tr>`).join('') || `<tr><td colspan="6" class="small" style="text-align:center;padding:24px">No faculty match your search.</td></tr>`}</tbody>
         </table></div>
       </div>
       ${renderChairAttendance()}
     </div>`;
+  } else if (sub === 'tasks') {
+    body = renderFacultyTasks();
   } else {
     body = `<div class="card">
       <div class="between flex-wrap gap-2 mb-3">
-        <div><h3>Immediate Absence Email Log (${mailCount})</h3><p class="xs">Every student marked Absent gets an instant absence notice queued here with one-click email launch (mailto:) and CSV export.</p></div>
-        ${mailCount ? `<button type="button" class="csv-btn" data-act="ch-export-absence-mails">${ico('download','ico-sm')}Export Mail Log CSV</button>` : ''}
+        <div><h3>Immediate Absence Email Log (${mailCount})</h3><p class="xs">Every student marked Absent gets an instant absence notice queued here.</p></div>
+        <div class="flex flex-wrap gap-2">
+          ${searchBoxHtml('ch-att-mail-search', S.chAttMailSearch, 'Search email, student, subject…', '250px')}
+          ${mailCount ? `<button type="button" class="csv-btn" data-act="ch-export-absence-mails">${ico('download','ico-sm')}Export CSV</button>` : ''}
+        </div>
       </div>
-      ${mailCount ? `<div class="table-wrap"><table>
+      ${mailsFiltered.length ? `<div class="table-wrap"><table>
         <thead><tr><th>Recipient Email</th><th>Student</th><th>Class Details</th><th>Sent At (IST)</th><th class="right">Open Mail</th></tr></thead>
-        <tbody>${DB.absenceEmails.map(m => `<tr>
+        <tbody>${mailsFiltered.map(m => `<tr>
           <td class="xs fw-b text-teal">${esc(m.to)}</td>
           <td><b>${esc(m.studentName)}</b><div class="xs muted">${esc(m.rollNo)}</div></td>
           <td class="xs"><b>${esc(m.course)}</b> · Sec ${esc(m.section)}<div class="muted">${esc(m.date)} · ${esc(m.faculty)}</div></td>
           <td class="xs">${fmtISTDateTime(m.sentAt)}</td>
           <td class="right"><a class="btn btn-xs btn-primary" href="mailto:${encodeURIComponent(m.to)}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.body)}">Send via Mail</a></td>
         </tr>`).join('')}</tbody>
-      </table></div>` : `<div class="mini-panel" style="justify-content:center;padding:28px"><span class="small">No absence emails sent yet. Mark students Absent in "Mark Class Attendance" and click Save Attendance &amp; Send Absence Mails.</span></div>`}
+      </table></div>` : `<div class="mini-panel" style="justify-content:center;padding:28px"><span class="small">${mailCount ? 'No emails match your search.' : 'No absence emails sent yet. Mark students Absent in Mark Class Attendance.'}</span></div>`}
     </div>`;
   }
 
-  return `<div class="grid g-3 mb-3">
+  return `<div class="grid g-4 keep-2 mb-3">
     <div class="kpi"><span class="kpi-ico" style="background:#e6f7f1;color:var(--forest)">${ico('clipboard')}</span><div><div class="kpi-lbl">Min Attendance Rule</div><div class="kpi-val">${rule.minAttendance}%</div></div></div>
     <div class="kpi"><span class="kpi-ico" style="background:#fff6e8;color:var(--orange)">${ico('users')}</span><div><div class="kpi-lbl">Late Joiners (2026–28)</div><div class="kpi-val">${lateCnt}</div></div></div>
     <div class="kpi"><span class="kpi-ico" style="background:#e8f8f6;color:var(--turq)">${ico('send')}</span><div><div class="kpi-lbl">Absence Mails Sent</div><div class="kpi-val">${mailCount}</div></div></div>
+    <div class="kpi"><span class="kpi-ico" style="background:#fff4e2;color:var(--brown)">${ico('tasks')}</span><div><div class="kpi-lbl">Pending Faculty Tasks</div><div class="kpi-val">${pendingTasks}</div></div></div>
   </div>
   <div class="seg mb-3">
     <button type="button" class="${sub==='mark'?'active':''}" data-act="ch-att-sub" data-val="mark">Mark Class Attendance</button>
-    <button type="button" class="${sub==='students'?'active':''}" data-act="ch-att-sub" data-val="students">Student Attendance &amp; Joining Dates</button>
+    <button type="button" class="${sub==='students'?'active':''}" data-act="ch-att-sub" data-val="students">Student Attendance</button>
     <button type="button" class="${sub==='faculty'?'active':''}" data-act="ch-att-sub" data-val="faculty">Faculty Attendance</button>
+    <button type="button" class="${sub==='tasks'?'active':''}" data-act="ch-att-sub" data-val="tasks">Faculty Tasks (${pendingTasks})</button>
     <button type="button" class="${sub==='emails'?'active':''}" data-act="ch-att-sub" data-val="emails">Absence Emails (${mailCount})</button>
   </div>${body}`;
 }
 
 function renderChairLeavesNew() {
   const isFac = S.role === 'faculty';
+  const isStu = S.role === 'student';
   const isHead = S.role === 'chair';
   const isSA = S.role === 'superadmin';
+  const curStu = isStu ? getCurrentStudentRecord() : null;
+  const tab = S.chLeaveTab === 'history' ? 'history' : 'list';
   const filt = S.chLeaveFilter || 'All';
-  const leaves = (DB.chairLeaves || []).filter(l => {
+  const roleFilt = S.chLeaveRoleFilter || 'All';
+  const lq = (S.chLeaveSearch || '').trim().toLowerCase();
+
+  const allLeaves = (DB.chairLeaves || []).filter(l => {
     if (isFac && l.teacher !== S.activeTeacher) return false;
-    if (filt === 'All') return true;
-    return l.status === filt;
+    if (isStu && l.applicantId !== curStu.id && l.teacher !== curStu.name) return false;
+    return true;
   });
+  const leaves = allLeaves.filter(l => {
+    if (roleFilt !== 'All' && (l.applicantRole || 'Faculty') !== roleFilt) return false;
+    if (filt === 'Pending' && !['Pending Head','Waiting','Forwarded to Super Admin'].includes(l.status)) return false;
+    else if (filt !== 'All' && filt !== 'Pending' && l.status !== filt) return false;
+    const hay = [l.teacher, l.applicantId, l.applicantRole, l.dept, l.type, l.reason, l.attachmentName, l.status, ...(l.comments || []).map(c => c.text)].join(' ').toLowerCase();
+    return !lq || hay.includes(lq);
+  });
+
+  const historyRows = [];
+  allLeaves.forEach(lv => {
+    (lv.history || []).forEach(h => {
+      historyRows.push({ leaveId: lv.id, applicant: lv.teacher, applicantRole: lv.applicantRole || 'Faculty', type: lv.type, dates: `${lv.startDate} to ${lv.endDate}`, status: lv.status, ...h });
+    });
+  });
+  historyRows.sort((a, b) => String(b.at).localeCompare(String(a.at)));
+  const filtHistory = historyRows.filter(h => !lq || [h.applicant, h.applicantRole, h.type, h.action, h.by, h.role, h.note, h.status].join(' ').toLowerCase().includes(lq));
+
   const stBadge = (st) => st === 'Approved' ? 'b-lime' : st === 'Partially Approved' ? 'b-turq' : st === 'Declined' ? 'b-red' : st === 'Forwarded to Super Admin' ? 'b-orange' : 'b-teal';
 
-  return `<div class="flex-col gap-3">
-    ${isFac ? `<form id="leave-apply-form" class="card flex-col gap-3" style="background:#f7fcfa;border-color:#bfe3d9">
-      <div class="between"><h3>Apply for Faculty Leave</h3><span class="badge b-teal">${esc(S.activeTeacher)}</span></div>
+  const applyForm = (isFac || isStu) ? `<form id="leave-apply-form" class="card flex-col gap-3" style="background:#f7fcfa;border-color:#bfe3d9">
+      <div class="between"><h3>${isStu ? 'Apply for Student Leave' : 'Apply for Faculty Leave'}</h3><span class="badge b-teal">${esc(isStu ? curStu.name + ' · ' + curStu.id : S.activeTeacher)}</span></div>
       <div class="grid g-4 keep-2">
-        <label class="fld">Leave Type<select name="type"><option>Medical Leave</option><option>Casual Leave</option><option>Conference Leave</option><option>Emergency Leave</option></select></label>
+        <label class="fld">Leave Type<select name="type"><option>Medical Leave</option><option>Casual Leave</option><option>${isStu ? 'Family Function' : 'Conference Leave'}</option><option>Emergency Leave</option><option>Personal Leave</option></select></label>
         <label class="fld">Start Date *<input name="startDate" type="date" value="${todayIST()}" required></label>
-        <label class="fld">End Date *<input name="endDate" type="date" value="${isoAddDays(todayIST(), 2)}" required></label>
-        <label class="fld">Backup Faculty<select name="backupFaculty"><option value="">— Optional —</option>${allStaff().filter(n => n !== S.activeTeacher).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>
+        <label class="fld">End Date *<input name="endDate" type="date" value="${isoAddDays(todayIST(), 1)}" required></label>
+        ${isFac ? `<label class="fld">Backup Faculty<select name="backupFaculty"><option value="">— Optional —</option>${allStaff().filter(n => n !== S.activeTeacher).map(n => `<option value="${esc(n)}">${esc(n)}</option>`).join('')}</select></label>` : `<label class="fld">Section<input value="Section ${esc(curStu.section)}" disabled></label>`}
       </div>
-      <label class="fld">Reason &amp; Class Coverage Details *<textarea name="reason" rows="2" required placeholder="State reason and how your classes will be covered…"></textarea></label>
+      <label class="fld">Reason *<textarea name="reason" rows="2" required placeholder="State reason${isFac ? ' and class coverage' : ''}…"></textarea></label>
       <div class="between flex-wrap gap-2">
-        <label class="btn btn-sm" style="cursor:pointer">${ico('upload','ico-sm')}Attach Document (Medical Cert / Invite · PDF/JPG/PNG/DOC, max 3 MB)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="hidden" data-act="leave-file"></label>
+        <label class="btn btn-sm" style="cursor:pointer">${ico('upload','ico-sm')}Attach Document (Medical Certificate / Letter · max 3 MB)<input type="file" accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="hidden" data-act="leave-file"></label>
         <span class="xs fw-b text-teal">${S.chLeaveAttach.name ? 'Attached: ' + esc(S.chLeaveAttach.name) : 'Optional attachment'}</span>
-        <button type="submit" class="btn btn-primary btn-sm">${ico('send','ico-sm')}Submit to Academic Head</button>
+        <button type="submit" class="btn btn-primary btn-sm">${ico('send','ico-sm')}Submit Leave Request</button>
       </div>
-    </form>` : ''}
+    </form>` : '';
 
-    <div class="card">
+  const listBody = `<div class="card">
       <div class="between flex-wrap gap-2 mb-3">
         <div>
-          <h3>Leave Requests Workflow</h3>
-          <p class="xs">Faculty applies with attachment → Academic Head reviews, comments &amp; forwards to Super Admin → Super Admin approves full, partial days (e.g. 2 of 5 days), or declines.</p>
+          <h3>Faculty &amp; Student Leave Requests</h3>
+          <p class="xs">Includes medical certificates &amp; documents. Academic Head (Chairperson) can directly Approve (full/partial days), Forward to Super Admin, or Decline.</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          ${searchBoxHtml('ch-leave-search', S.chLeaveSearch, 'Search name, ID, reason, document…', '270px')}
+          <button type="button" class="csv-btn" data-act="ch-export-leaves">${ico('download','ico-sm')}CSV</button>
+        </div>
+      </div>
+      <div class="between flex-wrap gap-2 mb-3">
+        <div class="pill-row">
+          ${['All','Faculty','Student'].map(rf => `<button type="button" class="ch-pill-btn orange ${roleFilt===rf?'active':''}" data-act="ch-leave-role-filt" data-val="${rf}">${rf === 'All' ? 'All Applicants' : rf + ' Leaves'}</button>`).join('')}
         </div>
         <div class="pill-row">
-          ${['All','Pending Head','Forwarded to Super Admin','Approved','Partially Approved','Declined'].map(st => `<button type="button" class="ch-pill-btn ${filt===st?'active':''}" data-act="ch-leave-filt" data-val="${esc(st)}">${esc(st)}</button>`).join('')}
+          ${['All','Pending','Forwarded to Super Admin','Approved','Partially Approved','Declined'].map(st => `<button type="button" class="ch-pill-btn ${filt===st?'active':''}" data-act="ch-leave-filt" data-val="${esc(st)}">${esc(st === 'Forwarded to Super Admin' ? 'Forwarded' : st)}</button>`).join('')}
         </div>
       </div>
 
@@ -6927,44 +7468,49 @@ function renderChairLeavesNew() {
             <div>
               <div class="flex flex-wrap gap-2">
                 <b style="font-size:15px">${esc(lv.teacher)}</b>
+                <span class="badge ${lv.applicantRole==='Student'?'b-turq':'b-brown'}">${esc(lv.applicantRole || 'Faculty')}${lv.applicantId ? ' · ' + esc(lv.applicantId) : ''}</span>
                 <span class="badge b-teal">${esc(lv.type)}</span>
                 <span class="badge ${stBadge(lv.status)}">${esc(lv.status)}</span>
               </div>
-              <div class="xs muted mt-1">${esc(lv.dept || 'Faculty')} • <b>${esc(lv.startDate)}</b> to <b>${esc(lv.endDate)}</b> (<b>${lv.totalDays} day${lv.totalDays===1?'':'s'}</b>)${lv.approvedDays != null ? ` • <b class="text-forest">Approved: ${lv.approvedDays} of ${lv.totalDays} day(s)</b>` : ''}${lv.backupFaculty ? ` • Backup: ${esc(lv.backupFaculty)}` : ''}</div>
+              <div class="xs muted mt-1">${esc(lv.dept || 'Academic')} • <b>${esc(lv.startDate)}</b> to <b>${esc(lv.endDate)}</b> (<b>${lv.totalDays} day${lv.totalDays===1?'':'s'}</b>)${lv.approvedDays != null ? ` • <b class="text-forest">Approved: ${lv.approvedDays} of ${lv.totalDays} day(s)</b>` : ''}${lv.backupFaculty ? ` • Backup: ${esc(lv.backupFaculty)}` : ''}</div>
             </div>
-            ${lv.attachmentName ? (lv.attachmentData
-              ? `<a class="btn btn-xs" download="${esc(lv.attachmentName)}" href="${esc(lv.attachmentData)}">${ico('file','ico-sm')}${esc(lv.attachmentName)}</a>`
-              : `<span class="badge b-gray">${ico('file','ico-sm')}${esc(lv.attachmentName)}</span>`) : ''}
+            ${lv.attachmentName ? `<button type="button" class="btn btn-xs" style="background:#e6f7f1;color:var(--forest);border-color:#9bd6cd" data-act="view-leave-doc" data-val="${esc(lv.id)}">${ico('file','ico-sm')}View Doc: ${esc(lv.attachmentName)}</button>` : `<span class="xs muted">No document attached</span>`}
           </div>
           <div class="small" style="color:var(--ink)">${esc(lv.reason)}</div>
           ${lv.approvedDates ? `<div class="xs fw-b text-forest">Schedule Note: ${esc(lv.approvedDates)}</div>` : ''}
           ${lv.headComment ? `<div class="cmt-bubble head"><b>Academic Head Note:</b> ${esc(lv.headComment)}</div>` : ''}
           ${lv.saComment ? `<div class="cmt-bubble sa"><b>Super Admin Decision Note:</b> ${esc(lv.saComment)}</div>` : ''}
 
-          ${(isHead && lv.status === 'Pending Head') ? `<form class="leave-head-form mini-panel flex-col gap-2" data-id="${esc(lv.id)}" style="background:#f5fbf9;border-color:#b8e2d5;align-items:stretch">
-            <div class="xs fw-b text-forest">Academic Head Action — Forward to Super Admin (or Recommend Partial Days)</div>
+          ${(isHead && (lv.status === 'Pending Head' || lv.status === 'Waiting')) ? `<form class="leave-head-form mini-panel flex-col gap-2" data-id="${esc(lv.id)}" style="background:#f5fbf9;border-color:#b8e2d5;align-items:stretch">
+            <div class="xs fw-b text-forest">Chairperson / Academic Head Action — Approve Directly, Forward to Super Admin, or Decline</div>
             <div class="grid g-3">
-              <label class="fld">Recommend Days (1–${lv.totalDays})<input name="recDays" type="number" min="1" max="${lv.totalDays}" value="${lv.approvedDays ?? lv.totalDays}"></label>
-              <label class="fld" style="grid-column:span 2">Head Comment / Note to Super Admin<input name="headComment" placeholder="e.g. Approve 2 days initially due to exam duty" value="${esc(lv.headComment)}"></label>
+              <label class="fld">Days to Approve / Recommend (1–${lv.totalDays})<input name="recDays" type="number" min="1" max="${lv.totalDays}" value="${lv.approvedDays ?? lv.totalDays}"></label>
+              <label class="fld" style="grid-column:span 2">Head Comment / Remark<input name="headComment" placeholder="e.g. Approved 2 of 5 days due to mid-term exams" value="${esc(lv.headComment)}"></label>
             </div>
             <div class="flex flex-wrap gap-2">
+              <button type="submit" name="decision" value="approve" class="btn btn-sm btn-primary">${ico('checkOnly','ico-sm')}Approve Leave</button>
               <button type="submit" name="decision" value="forward" class="btn btn-sm btn-orange">Forward to Super Admin</button>
               <button type="submit" name="decision" value="decline" class="btn btn-sm btn-danger">Decline Leave</button>
             </div>
           </form>` : ''}
 
-          ${(isSA && (lv.status === 'Forwarded to Super Admin' || lv.status === 'Pending Head')) ? `<form class="leave-sa-form mini-panel flex-col gap-2" data-id="${esc(lv.id)}" style="background:#fffaf0;border-color:#f6d594;align-items:stretch">
+          ${(isSA && (lv.status === 'Forwarded to Super Admin' || lv.status === 'Pending Head' || lv.status === 'Waiting')) ? `<form class="leave-sa-form mini-panel flex-col gap-2" data-id="${esc(lv.id)}" style="background:#fffaf0;border-color:#f6d594;align-items:stretch">
             <div class="xs fw-b text-brown">Super Admin Final Decision — Full, Partial Days, or Decline</div>
             <div class="grid g-3">
               <label class="fld">Approve How Many Days? (1–${lv.totalDays})<input name="approvedDays" type="number" min="1" max="${lv.totalDays}" value="${lv.approvedDays ?? lv.totalDays}"></label>
               <label class="fld" style="grid-column:span 2">Approved Date Note<input name="approvedDates" placeholder="e.g. Approved 12–13 Jan only" value="${esc(lv.approvedDates)}"></label>
             </div>
-            <label class="fld">Super Admin Comment<input name="saComment" placeholder="Decision remark for Head & Faculty…" value="${esc(lv.saComment)}"></label>
+            <label class="fld">Super Admin Comment<input name="saComment" placeholder="Decision remark…" value="${esc(lv.saComment)}"></label>
             <div class="flex flex-wrap gap-2">
               <button type="submit" name="decision" value="approve" class="btn btn-sm btn-primary">Approve (Full / Partial Days)</button>
               <button type="submit" name="decision" value="decline" class="btn btn-sm btn-danger">Decline</button>
             </div>
           </form>` : ''}
+
+          <div class="sub-hist-mini">
+            <div class="xs fw-b text-forest">ACTION HISTORY (${(lv.history || []).length})</div>
+            ${(lv.history || []).map(h => `<div class="between gap-2 xs"><span><b>${esc(h.action)}</b> by ${esc(h.by)} (${esc(h.role)}) — ${esc(h.note)}</span><span class="muted">${fmtISTDateTime(h.at)}</span></div>`).join('')}
+          </div>
 
           <div style="border-top:1px solid var(--border);padding-top:10px">
             <div class="xs fw-b muted mb-2">COMMENTS &amp; REPLIES (${(lv.comments || []).length})</div>
@@ -6974,24 +7520,55 @@ function renderChairLeavesNew() {
                 <div class="mt-1">${esc(c.text)}</div>
               </div>`).join('') || `<span class="xs muted">No comments yet.</span>`}
             </div>
-            ${perms().canCommentLeave ? `<form class="leave-cmt-form flex gap-2" data-id="${esc(lv.id)}">
+            ${(perms().canCommentLeave || isStu) ? `<form class="leave-cmt-form flex gap-2" data-id="${esc(lv.id)}">
               <input name="comment" required placeholder="Write a comment or reply…" style="flex:1">
               <button type="submit" class="btn btn-xs btn-primary">Post Reply</button>
             </form>` : ''}
           </div>
         </div>`).join('') : `<p class="small" style="text-align:center;padding:24px">No leave requests match this filter.</p>`}
       </div>
+    </div>`;
+
+  const historyBody = `<div class="card">
+    <div class="between flex-wrap gap-2 mb-3">
+      <div><h3>Complete Leave History Log (${filtHistory.length})</h3><p class="xs">Chronological record of every faculty &amp; student leave submission, forward, approval, partial approval, and decline.</p></div>
+      <div class="flex flex-wrap gap-2">
+        ${searchBoxHtml('ch-leave-search', S.chLeaveSearch, 'Search leave history…', '250px')}
+        <button type="button" class="csv-btn" data-act="ch-export-leave-history">${ico('download','ico-sm')}Export History CSV</button>
+      </div>
     </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Applicant</th><th>Role</th><th>Leave Type &amp; Dates</th><th>Action Taken</th><th>Note / Remark</th><th>Action By</th><th>Time (IST)</th></tr></thead>
+      <tbody>${filtHistory.map(h => `<tr>
+        <td><b>${esc(h.applicant)}</b><div class="xs muted">${esc(h.leaveId)}</div></td>
+        <td><span class="badge ${h.applicantRole==='Student'?'b-turq':'b-brown'}">${esc(h.applicantRole)}</span></td>
+        <td class="xs"><b>${esc(h.type)}</b><div>${esc(h.dates)}</div></td>
+        <td><span class="badge ${stBadge(h.action)}">${esc(h.action)}</span></td>
+        <td class="xs">${esc(h.note)}</td>
+        <td class="xs"><b>${esc(h.by)}</b><div class="muted">${esc(h.role)}</div></td>
+        <td class="xs">${fmtISTDateTime(h.at)}</td>
+      </tr>`).join('') || `<tr><td colspan="7" class="small" style="text-align:center;padding:24px">No history entries match your search.</td></tr>`}</tbody>
+    </table></div>
+  </div>`;
+
+  return `<div class="flex-col gap-3">
+    ${applyForm}
+    <div class="seg">
+      <button type="button" class="${tab==='list'?'active':''}" data-act="ch-leave-tab" data-val="list">Leave Requests (${allLeaves.length})</button>
+      <button type="button" class="${tab==='history'?'active':''}" data-act="ch-leave-tab" data-val="history">Leave History (${historyRows.length})</button>
+    </div>
+    ${tab === 'list' ? listBody : historyBody}
   </div>`;
 }
 
 function renderChairTimetableNew() {
+  const mode = S.chTtMode === 'faculty' ? 'faculty' : 'section';
   const sec = S.chTtSec || 'A';
+  const fac = S.chTtFac || FACULTY_NAMES[0];
   const curDate = S.chTtDate || todayIST();
   const baseD = dateObjFromIso(curDate);
   const dow = baseD.getDay();
   const monD = new Date(baseD.getFullYear(), baseD.getMonth(), baseD.getDate() - ((dow + 6) % 7));
-  const subs = subjectsFor(S.term, sec);
   const rooms = ['Room 201', 'Room 304', 'Room 106', 'Room 302', 'Room 205'];
   const weekDays = Array.from({ length: 6 }, (_, i) => {
     const d = new Date(monD.getFullYear(), monD.getMonth(), monD.getDate() + i);
@@ -7002,35 +7579,22 @@ function renderChairTimetableNew() {
     };
   });
   const ttHistory = DB.updateHistory.filter(h => h.module === 'Timetable' || h.module === 'Academic Timetable');
-
   const findChange = (iso, course, section) => (DB.classChanges || []).find(c => c.isoDate === iso && c.course === course && c.section === section);
-  const dayClasses = (wd) => {
-    const list = [];
-    for (let slot = 0; slot < 4; slot++) {
-      const ci = (wd.dow + slot) % subs.length;
-      const [course, faculty] = subs[ci];
-      const room = rooms[(ci + SECTION_NAMES.indexOf(sec)) % rooms.length];
-      list.push({ iso: wd.iso, slot, startTime: TIMES[slot], endTime: ENDS[slot], course, faculty, section: sec, room, change: findChange(wd.iso, course, sec) });
-    }
-    return list;
-  };
 
-  return `<div class="flex-col gap-3">
-    <div class="card">
-      <div class="between flex-wrap gap-2 mb-3">
-        <div>
-          <h2>Academic Timetable — Section ${esc(sec)}</h2>
-          <p class="xs">Cancel or reschedule any class directly (updates Faculty &amp; Student schedules live and logs Earlier → New history).</p>
-        </div>
-        <div class="flex flex-wrap gap-2">
-          <input type="date" value="${esc(curDate)}" data-act="ch-tt-date">
-          <div class="pill-row">
-            ${[...SECTION_NAMES].map(c => `<button type="button" class="ch-pill-btn ${sec===c?'active':''}" data-act="ch-tt-sec" data-val="${c}">Sec ${c}</button>`).join('')}
-          </div>
-        </div>
-      </div>
-
-      <div class="table-wrap"><table class="tt-tbl tt-week-tbl">
+  let gridHtml = '';
+  if (mode === 'section') {
+    const subs = subjectsFor(S.term, sec);
+    const dayClasses = (wd) => {
+      const list = [];
+      for (let slot = 0; slot < 4; slot++) {
+        const ci = (wd.dow + slot) % subs.length;
+        const [course, faculty] = subs[ci];
+        const room = rooms[(ci + SECTION_NAMES.indexOf(sec)) % rooms.length];
+        list.push({ iso: wd.iso, slot, startTime: TIMES[slot], endTime: ENDS[slot], course, faculty, section: sec, room, change: findChange(wd.iso, course, sec) });
+      }
+      return list;
+    };
+    gridHtml = `<div class="table-wrap"><table class="tt-tbl tt-week-tbl">
         <thead><tr><th>Slot (IST)</th>${weekDays.map(wd => `<th class="${wd.iso===todayIST()?'today-col':''}">${esc(wd.label)}</th>`).join('')}</tr></thead>
         <tbody>
           ${[0,1,2,3].map(slot => `<tr>
@@ -7057,7 +7621,62 @@ function renderChairTimetableNew() {
             }).join('')}
           </tr>`).join('')}
         </tbody>
-      </table></div>
+      </table></div>`;
+  } else {
+    const assigns = getFacultyAssignments(fac, S.term);
+    gridHtml = `<div class="mb-2 flex flex-wrap gap-2">
+        <span class="badge b-teal">Faculty: ${esc(fac)}</span>
+        <span class="badge b-gray">${assigns.length ? assigns.map(a => `${a.course} (Sec ${a.section})`).join(' · ') : `No assigned subjects in Trimester ${S.term}`}</span>
+      </div>
+      <div class="table-wrap"><table class="tt-tbl tt-week-tbl">
+        <thead><tr><th>Slot (IST)</th>${weekDays.map(wd => `<th class="${wd.iso===todayIST()?'today-col':''}">${esc(wd.label)}</th>`).join('')}</tr></thead>
+        <tbody>
+          ${[0,1,2,3,4].map(slot => `<tr>
+            <td><b>${TIMES[slot]}</b><div class="xs muted">${ENDS[slot]}</div></td>
+            ${weekDays.map(wd => {
+              const entries = getFacultyDayEntries(fac, wd.iso, S.term).filter(e => e.slot === slot || (e.slot === -1 && Math.abs(e.startMins - SLOT_MINS[slot]) < 60));
+              return `<td class="${wd.iso===todayIST()?'today-col':''}">
+                ${entries.length ? entries.map(e => {
+                  const ch = e.course ? findChange(wd.iso, e.course, e.section) : null;
+                  return `<div class="tt-card-slot ${e.cancelled||ch?.status==='CANCELLED'?'cancelled':e.movedAway||e.rescheduledIn||ch?.status==='RESCHEDULED'?'rescheduled':''}" style="padding:6px 7px;gap:3px">
+                    <b class="xs" style="${e.cancelled?'text-decoration:line-through;color:#991b1b':''}">${esc(e.title)}</b>
+                    <div class="xs muted" style="font-size:10px">Sec ${esc(e.section)} · ${esc(e.room)} · ${esc(e.kind)}</div>
+                    ${e.cancelled ? `<span class="badge b-red" style="font-size:9px;padding:1px 5px">CANCELLED</span>` : ''}
+                    ${e.movedAway ? `<span class="badge b-orange" style="font-size:9px;padding:1px 5px">MOVED → ${esc(e.movedTo)}</span>` : ''}
+                    ${e.rescheduledIn ? `<span class="badge b-orange" style="font-size:9px;padding:1px 5px">RESCHEDULED IN</span>` : ''}
+                    ${e.source==='academic' && e.course ? `<div class="flex flex-wrap gap-1 mt-1">
+                      ${ch ? `<button type="button" class="btn-xs" style="background:#fff;border:1px solid #d1d5db;font-size:9.5px;padding:2px 6px" data-act="ch-tt-restore" data-val="${esc(ch.id)}">Restore</button>`
+                        : `<button type="button" class="btn-xs btn-danger" style="font-size:9.5px;padding:2px 6px" data-act="ch-tt-open-modal" data-mode="cancel" data-iso="${esc(wd.iso)}" data-slot="${slot}" data-course="${esc(e.course)}" data-sec="${esc(e.section)}" data-room="${esc(e.room)}" data-fac="${esc(fac)}">Cancel</button>
+                           <button type="button" class="btn-xs btn-orange" style="font-size:9.5px;padding:2px 6px" data-act="ch-tt-open-modal" data-mode="reschedule" data-iso="${esc(wd.iso)}" data-slot="${slot}" data-course="${esc(e.course)}" data-sec="${esc(e.section)}" data-room="${esc(e.room)}" data-fac="${esc(fac)}">Reschedule</button>`}
+                    </div>` : ''}
+                  </div>`;
+                }).join('') : `<span class="xs muted">—</span>`}
+              </td>`;
+            }).join('')}
+          </tr>`).join('')}
+        </tbody>
+      </table></div>`;
+  }
+
+  return `<div class="flex-col gap-3">
+    <div class="seg">
+      <button type="button" class="${mode==='section'?'active':''}" data-act="ch-tt-mode" data-val="section">Section Timetable (A–E)</button>
+      <button type="button" class="${mode==='faculty'?'active':''}" data-act="ch-tt-mode" data-val="faculty">Faculty Timetable (All 31+ Staff)</button>
+    </div>
+    <div class="card">
+      <div class="between flex-wrap gap-2 mb-3">
+        <div>
+          <h2>${mode === 'section' ? `Academic Timetable — Section ${esc(sec)}` : `Faculty Timetable — ${esc(fac)}`}</h2>
+          <p class="xs">Cancel or reschedule any class directly (updates Faculty &amp; Student schedules live and logs Earlier → New history).</p>
+        </div>
+        <div class="flex flex-wrap gap-2">
+          <input type="date" value="${esc(curDate)}" data-act="ch-tt-date">
+          ${mode === 'section'
+            ? `<div class="pill-row">${[...SECTION_NAMES].map(c => `<button type="button" class="ch-pill-btn ${sec===c?'active':''}" data-act="ch-tt-sec" data-val="${c}">Sec ${c}</button>`).join('')}</div>`
+            : `<select data-act="ch-tt-fac" aria-label="Select faculty">${allStaff().map(f => `<option value="${esc(f)}" ${fac===f?'selected':''}>${esc(f)}</option>`).join('')}</select>`}
+        </div>
+      </div>
+      ${gridHtml}
     </div>
 
     <div class="card">
@@ -7081,50 +7700,124 @@ function renderChairAssignmentsNew() {
   const sub = S.chAssignSub || 'student';
   const canManage = perms().canAcadOps || S.role === 'faculty';
   const isStu = S.role === 'student';
+  const secF = S.chAssignSec || 'ALL';
+  const subjF = S.chAssignSubj || 'ALL';
+  const aq = (S.chAssignSearch || '').trim().toLowerCase();
+
+  const assignsFiltered = (DB.studentAssignments || []).filter(a => {
+    if (secF !== 'ALL' && a.section !== 'All' && a.section !== secF) return false;
+    if (subjF !== 'ALL' && a.subject !== subjF) return false;
+    return !aq || [a.title, a.subject, a.teacher, a.section, a.instructions || '', ...(a.submissions || []).map(x => x.studentName + ' ' + x.rollNo + ' ' + x.fileName)].join(' ').toLowerCase().includes(aq);
+  });
+
+  const allSubs = [];
+  (DB.studentAssignments || []).forEach(a => {
+    (a.submissions || []).forEach(s => {
+      allSubs.push({ assignId: a.id, assignTitle: a.title, subject: s.subject || a.subject, section: s.section || a.section, ...s });
+    });
+  });
+  const filtSubs = allSubs.filter(s => {
+    if (secF !== 'ALL' && s.section !== secF) return false;
+    if (subjF !== 'ALL' && s.subject !== subjF) return false;
+    return !aq || [s.studentName, s.rollNo, s.section, s.subject, s.assignTitle, s.fileName, s.remark || ''].join(' ').toLowerCase().includes(aq);
+  }).sort((a, b) => String(b.uploadedAt).localeCompare(String(a.uploadedAt)));
+
   let body = '';
   if (sub === 'student') {
     body = `<div class="flex-col gap-3">
       ${canManage ? `<form id="add-assignment-form" class="card flex-col gap-2" style="background:#f7fcfa;border-color:#bfe3d9">
-        <h3 style="color:var(--forest)">Create Course Assignment</h3>
+        <div class="between"><h3 style="color:var(--forest)">Give / Publish New Assignment</h3><span class="badge b-teal">${esc(currentActor().name)} (${esc(currentActor().role)})</span></div>
         <div class="grid g-4 keep-2">
-          <label class="fld">Title *<input name="title" required placeholder="e.g. Case Analysis: Digital Strategy"></label>
+          <label class="fld">Assignment Title *<input name="title" required placeholder="e.g. Case Analysis: Digital Strategy"></label>
           <label class="fld">Subject<select name="subject">${COURSES.map(([nm]) => `<option>${esc(nm)}</option>`).join('')}</select></label>
-          <label class="fld">Section<select name="section">${[...SECTION_NAMES].map(c => `<option value="${c}">Section ${c}</option>`).join('')}</select></label>
+          <label class="fld">Section<select name="section"><option value="All">All Sections</option>${[...SECTION_NAMES].map(c => `<option value="${c}">Section ${c}</option>`).join('')}</select></label>
           <label class="fld">Due Date *<input name="due" type="date" value="${isoAddDays(todayIST(), 7)}" required></label>
         </div>
         <div class="grid g-3">
-          <label class="fld">Faculty<select name="teacher">${allStaff().map(f => `<option value="${esc(f)}" ${S.role==='faculty' && f===S.activeTeacher?'selected':''}>${esc(f)}</option>`).join('')}</select></label>
+          <label class="fld">Assigned Faculty<select name="teacher">${allStaff().map(f => `<option value="${esc(f)}" ${S.role==='faculty' && f===S.activeTeacher?'selected':''}>${esc(f)}</option>`).join('')}</select></label>
           <label class="fld">Max Marks<input name="maxMarks" type="number" value="20" min="1"></label>
           <label class="fld">Instructions<input name="instructions" placeholder="Submission format & rubric notes…"></label>
         </div>
-        <div><button type="submit" class="btn btn-primary btn-sm">${ico('plus','ico-sm')}Publish Assignment</button></div>
+        <div class="between flex-wrap gap-2">
+          <label class="btn btn-sm" style="cursor:pointer">${ico('upload','ico-sm')}Attach Question Brief (optional, max 3 MB)<input type="file" accept=".pdf,.doc,.docx,.ppt,.pptx,.xlsx,.txt,.png,.jpg" class="hidden" data-act="assign-brief-file"></label>
+          <span class="xs fw-b text-teal">${S.chAssignAttach.name ? 'Attached: ' + esc(S.chAssignAttach.name) : 'Optional attachment'}</span>
+          <button type="submit" class="btn btn-primary btn-sm">${ico('plus','ico-sm')}Publish Assignment</button>
+        </div>
       </form>` : ''}
+
+      <div class="card card-tight">
+        <div class="between flex-wrap gap-2">
+          ${searchBoxHtml('ch-assign-search', S.chAssignSearch, 'Search assignment, student, roll no, subject…', '310px')}
+          <div class="flex flex-wrap gap-2">
+            <select data-act="ch-assign-subj" aria-label="Filter subject">
+              <option value="ALL">All Subjects</option>
+              ${COURSES.map(([nm]) => `<option value="${esc(nm)}" ${subjF===nm?'selected':''}>${esc(nm)}</option>`).join('')}
+            </select>
+            <div class="pill-row">
+              ${['ALL', ...SECTION_NAMES].map(c => `<button type="button" class="ch-pill-btn ${secF===c?'active':''}" data-act="ch-assign-sec" data-val="${c}">${c==='ALL'?'All Secs':'Sec '+c}</button>`).join('')}
+            </div>
+          </div>
+        </div>
+      </div>
+
       <div class="grid g-3">
-        ${(DB.studentAssignments || []).map(a => {
-          const pct = Math.round((a.submitted / Math.max(1, a.total)) * 100);
+        ${assignsFiltered.map(a => {
+          const sCount = (a.submissions || []).length;
+          const pct = Math.min(100, Math.round((Math.max(sCount, a.submitted || 0) / Math.max(1, a.total)) * 100));
           return `<div class="card card-tight flex-col gap-2">
-            <div class="between"><span class="badge b-teal">Sec ${esc(a.section)} • T${a.term || S.term}</span><span class="badge ${a.status==='Completed'?'b-lime':'b-orange'}">${esc(a.status)}</span></div>
+            <div class="between"><span class="badge b-teal">${a.section==='All'?'All Sections':'Sec '+esc(a.section)} • T${a.term || S.term}</span><span class="badge ${a.status==='Completed'?'b-lime':'b-orange'}">${esc(a.status)}</span></div>
             <h4>${esc(a.title)}</h4>
             <div class="xs muted">${esc(a.subject)} • ${esc(a.teacher)} • Max ${a.maxMarks || 20} marks</div>
+            <div class="xs muted">Given by: <b>${esc(a.assignedBy || a.teacher)}</b></div>
             ${a.instructions ? `<div class="xs">${esc(a.instructions)}</div>` : ''}
+            ${a.fileName ? `<div class="assign-sub-chip">${ico('file','ico-sm')}${esc(a.fileName)}</div>` : ''}
             <div>
-              <div class="between xs mb-1"><span>Submitted: <b>${a.submitted}/${a.total}</b></span><b class="text-forest">${pct}%</b></div>
+              <div class="between xs mb-1"><span>Uploads logged: <b>${sCount}</b> (${a.submitted}/${a.total})</span><b class="text-forest">${pct}%</b></div>
               <div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:var(--teal)"></div></div>
             </div>
-            <div class="between xs pt-2" style="border-top:1px solid var(--border)">
+            <div class="between xs pt-2 flex-wrap gap-1" style="border-top:1px solid var(--border)">
               <span>Due: <b>${esc(a.due)}</b></span>
-              ${canManage ? `<button type="button" class="btn btn-xs" data-act="ch-toggle-assign" data-val="${esc(a.id)}">Mark ${a.status==='Completed'?'Open':'Completed'}</button>` : (isStu ? `<button type="button" class="btn btn-xs btn-primary" data-act="ch-stu-submit-assign" data-val="${esc(a.id)}">Mark Submitted</button>` : '')}
+              <div class="flex gap-1">
+                <button type="button" class="btn btn-xs btn-primary" data-act="ch-view-assign" data-val="${esc(a.id)}">${ico('eye','ico-sm')}View</button>
+                ${canManage ? `<button type="button" class="btn btn-xs" data-act="ch-toggle-assign" data-val="${esc(a.id)}">${a.status==='Completed'?'Reopen':'Complete'}</button>` : ''}
+              </div>
             </div>
+            ${isStu ? `<form class="stu-upload-assign-form flex-col gap-1 pt-2" data-id="${esc(a.id)}" style="border-top:1px dashed var(--border)">
+              <input name="remark" placeholder="Optional note about your submission…" style="padding:6px 9px;font-size:11.5px">
+              <div class="between gap-1">
+                <label class="btn btn-xs" style="cursor:pointer">${ico('upload','ico-sm')}${S.chAssignSubFile[a.id]?.name ? esc(S.chAssignSubFile[a.id].name.slice(0,16)) : 'Pick File'}<input type="file" class="hidden" data-act="stu-assign-file" data-id="${esc(a.id)}"></label>
+                <button type="submit" class="btn btn-xs btn-orange">Submit Assignment</button>
+              </div>
+            </form>` : ''}
           </div>`;
-        }).join('')}
+        }).join('') || `<div class="card" style="grid-column:1/-1"><p class="small">No assignments match your filter.</p></div>`}
+      </div>
+
+      <div class="card">
+        <div class="between flex-wrap gap-2 mb-3">
+          <div><h3>Section-wise Student Assignment Submissions (${filtSubs.length})</h3><p class="xs">Shows exactly which student uploaded which subject assignment, along with date &amp; time (IST).</p></div>
+          <button type="button" class="csv-btn" data-act="ch-export-assign-subs">${ico('download','ico-sm')}Export CSV</button>
+        </div>
+        <div class="table-wrap"><table>
+          <thead><tr><th>Section</th><th>Student</th><th>Subject</th><th>Assignment</th><th>Uploaded File</th><th>Uploaded Date &amp; Time (IST)</th><th class="right">Action</th></tr></thead>
+          <tbody>${filtSubs.map(s => `<tr>
+            <td><span class="badge b-teal">Sec ${esc(s.section)}</span></td>
+            <td><b>${esc(s.studentName)}</b><div class="xs muted" style="font-family:monospace">${esc(s.rollNo)}</div></td>
+            <td class="xs fw-b">${esc(s.subject)}</td>
+            <td class="xs">${esc(s.assignTitle)}</td>
+            <td class="xs">${s.fileName ? `<span class="badge b-gray">${ico('file','ico-sm')}${esc(s.fileName)}</span>` : '—'}</td>
+            <td class="xs fw-b">${fmtISTDateTime(s.uploadedAt)}</td>
+            <td class="right"><button type="button" class="btn btn-xs btn-primary" data-act="ch-view-assign-sub" data-aid="${esc(s.assignId)}" data-sid="${esc(s.id)}">${ico('eye','ico-sm')}View</button></td>
+          </tr>`).join('') || `<tr><td colspan="7" class="small" style="text-align:center;padding:24px">No student uploads match your section/subject filter.</td></tr>`}</tbody>
+        </table></div>
       </div>
     </div>`;
   } else {
     body = renderFacultyTasks();
   }
   return `<div class="seg mb-3">
-    <button type="button" class="${sub==='student'?'active':''}" data-act="ch-assign-sub" data-val="student">Course Assignments (${(DB.studentAssignments || []).length})</button>
-    ${!isStu ? `<button type="button" class="${sub==='faculty'?'active':''}" data-act="ch-assign-sub" data-val="faculty">Faculty Tasks &amp; Extra Classes</button>` : ''}
+    <button type="button" class="${sub==='student'?'active':''}" data-act="ch-assign-sub" data-val="student">Course Assignments &amp; Student Uploads (${(DB.studentAssignments || []).length})</button>
+    ${!isStu ? `<button type="button" class="${sub==='faculty'?'active':''}" data-act="ch-assign-sub" data-val="faculty">Faculty Tasks</button>` : ''}
   </div>${body}`;
 }
 
@@ -7188,16 +7881,63 @@ function renderChairProfilesNew() {
   const isSubHead = S.role === 'subhead';
   const curSh = isSubHead ? ((DB.subHeads || []).find(x => x.id === S.activeSubHeadId) || DB.subHeads[0]) : null;
   const prof = isSubHead ? {
-    name: curSh.name, role: `Academic Sub-Head (${curSh.id})`,
+    name: curSh.name, role: `Academic Sub-Admin / Sub-Head (${curSh.id})`,
     email: curSh.email, phone: curSh.phone || '+91 98220 11001',
-    cabin: 'Academic Ops Desk — Nande Campus, Pune', department: curSh.portfolio
+    cabin: curSh.desk || 'Academic Ops Desk — Nande Campus, Pune', department: curSh.portfolio
   } : (DB.chairProfile || INIT_CHAIR_PROFILE);
   const sub = S.chProfSub || 'profile';
   const pendReqs = (DB.subHeadRequests || []).filter(r => r.status === 'Pending').length;
-  let body = '';
 
+  const subAdminsCardsHtml = `<div class="card mt-3">
+    <div class="between flex-wrap gap-2 mb-3">
+      <div>
+        <h3>6 Sub-Admins (Academic Sub-Heads) Handling Portal Data</h3>
+        <p class="xs">Complete contact details, assigned modules, sections, activity counts, and last update timestamps for all 6 sub-admins.</p>
+      </div>
+      <span class="badge b-teal">${(DB.subHeads || []).filter(x => x.active !== false).length} / ${(DB.subHeads || []).length} Active</span>
+    </div>
+    <div class="grid g-2">
+      ${(DB.subHeads || []).map(sh => {
+        const myLogs = (DB.updateHistory || []).filter(h => h.actorId === sh.id || h.actorName === sh.name);
+        const lastLog = myLogs[0];
+        const isMe = isSubHead && sh.id === S.activeSubHeadId;
+        return `<div class="subadmin-grid-card ${sh.active===false?'paused':''} ${isMe?'is-me':''}">
+          <div class="between">
+            <div class="flex gap-2">
+              <div class="ava ava-sm" style="background:var(--forest);color:#fff">${esc(chInitials(sh.name))}</div>
+              <div>
+                <b>${esc(sh.name)}</b>
+                <div class="xs fw-b text-teal">${esc(sh.id)} · Academic Sub-Admin</div>
+              </div>
+            </div>
+            <span class="badge ${sh.active===false?'b-gray':'b-lime'}">${sh.active===false?'Paused':'Active'}</span>
+          </div>
+          <div class="xs fw-b text-forest">${esc(sh.portfolio)}</div>
+          <div class="grid g-2 keep-2" style="gap:6px;font-size:11.5px">
+            <div class="ch-kpi-mini"><span>Email</span><b class="truncate" title="${esc(sh.email)}">${esc(sh.email)}</b></div>
+            <div class="ch-kpi-mini"><span>Phone</span><b>${esc(sh.phone || '—')}</b></div>
+            <div class="ch-kpi-mini"><span>Sections Handled</span><b>${esc(sh.sections)}</b></div>
+            <div class="ch-kpi-mini"><span>Joined</span><b>${esc(sh.joiningDate || '2023-07-01')}</b></div>
+          </div>
+          <div class="xs muted"><b>Desk:</b> ${esc(sh.desk || 'Academic Office · Nande Campus')}</div>
+          <div class="flex flex-wrap gap-1">${(sh.modules || ['Timetable','Attendance']).map(md => `<span class="badge b-gray" style="font-size:10px">${esc(md)}</span>`).join('')}</div>
+          <div class="sub-hist-mini">
+            <div class="between xs"><span><b>${myLogs.length}</b> audited edit(s)</span><span class="muted">${lastLog ? 'Last: ' + fmtISTDateTime(lastLog.at) : 'No edits yet'}</span></div>
+            ${lastLog ? `<div class="xs truncate">Recent: ${esc(lastLog.entity)} — <span class="diff-old">${esc(lastLog.oldVal)}</span> → <span class="diff-new">${esc(lastLog.newVal)}</span></div>` : ''}
+          </div>
+          ${isHeadOrSA ? `<div class="flex flex-wrap gap-2 mt-1">
+            <button type="button" class="btn btn-xs btn-primary" data-act="ch-filter-audit-actor" data-val="${esc(sh.id)}">View Audit Log</button>
+            <button type="button" class="btn btn-xs" data-act="ch-edit-subadmin" data-val="${esc(sh.id)}">${ico('edit','ico-sm')}Edit Details</button>
+            <button type="button" class="btn btn-xs ${sh.active===false?'btn-primary':'btn-danger'}" data-act="ch-toggle-subadmin" data-val="${esc(sh.id)}">${sh.active===false?'Activate':'Pause'}</button>
+          </div>` : ''}
+        </div>`;
+      }).join('')}
+    </div>
+  </div>`;
+
+  let body = '';
   if (sub === 'profile') {
-    body = `<div class="card" style="max-width:680px">
+    body = `<div class="card" style="max-width:740px">
       <div class="flex gap-3 mb-3" style="border-bottom:1px solid var(--border);padding-bottom:16px">
         <div class="ava ava-xl" style="background:var(--forest);color:#fff">${esc(chInitials(prof.name))}</div>
         <div>
@@ -7210,37 +7950,20 @@ function renderChairProfilesNew() {
         <label class="fld">Full Name<input name="name" value="${esc(prof.name)}"></label>
         <label class="fld">Official Email<input name="email" type="email" value="${esc(prof.email)}"></label>
         <label class="fld">Phone Number<input name="phone" value="${esc(prof.phone)}"></label>
-        <label class="fld">Office Cabin<input name="cabin" value="${esc(prof.cabin)}"></label>
+        <label class="fld">Office Cabin / Desk<input name="cabin" value="${esc(prof.cabin)}"></label>
         <label class="fld" style="grid-column:1/-1">Department / Portfolio<input name="department" value="${esc(prof.department)}"></label>
         <div style="grid-column:1/-1;display:flex;justify-content:flex-end"><button type="submit" class="btn btn-primary btn-sm">Save Profile</button></div>
       </form>
-    </div>`;
+    </div>
+    ${subAdminsCardsHtml}`;
   } else if (sub === 'subheads') {
-    body = `<div class="card">
-      <div class="between mb-3">
-        <div><h3>Academic Sub-Head Accounts (6 Logins)</h3><p class="xs">Sub-Heads handle daily academic operations. Every edit they make is audited in real time for the Academic Head.</p></div>
-        <span class="badge b-teal">${(DB.subHeads || []).length} Active</span>
-      </div>
-      <div class="grid g-3">
-        ${(DB.subHeads || []).map(sh => {
-          const edits = (DB.updateHistory || []).filter(h => h.actorId === sh.id || h.actorName === sh.name).length;
-          const isMe = isSubHead && sh.id === S.activeSubHeadId;
-          return `<div class="subhead-card ${isMe?'active-sh':''}">
-            <div class="between"><span class="badge b-teal">${esc(sh.id)}</span><span class="badge ${edits?'b-orange':'b-gray'}">${edits} audited edits</span></div>
-            <h4>${esc(sh.name)}</h4>
-            <div class="xs fw-b text-forest">${esc(sh.portfolio)}</div>
-            <div class="xs muted">Sections: ${esc(sh.sections)} • ${esc(sh.email)}</div>
-            ${isHeadOrSA ? `<button type="button" class="btn btn-xs mt-1" data-act="ch-filter-audit-actor" data-val="${esc(sh.id)}">View Audit Log →</button>` : ''}
-          </div>`;
-        }).join('')}
-      </div>
-    </div>`;
+    body = subAdminsCardsHtml.replace('mt-3', '');
   } else if (sub === 'requests') {
     body = `<div class="flex-col gap-3">
       ${isSubHead ? `<form id="subhead-req-form" class="card flex-col gap-2" style="background:#f7fcfa;border-color:#bfe3d9">
         <h3 style="color:var(--forest)">Submit Approval Request to Academic Head</h3>
         <div class="grid g-3">
-          <label class="fld">Module<select name="module"><option>Academic Timetable</option><option>Faculty & Classes</option><option>Student</option><option>Attendance</option><option>Marks & Rules</option></select></label>
+          <label class="fld">Module<select name="module"><option>Academic Timetable</option><option>Faculty & Classes</option><option>Student</option><option>Attendance</option><option>Marks & Split</option></select></label>
           <label class="fld" style="grid-column:span 2">Request Title *<input name="title" required placeholder="e.g. Shift Sec B Lecture to Room 304"></label>
         </div>
         <div class="grid g-3">
@@ -7253,7 +7976,7 @@ function renderChairProfilesNew() {
       </form>` : ''}
       <div class="card">
         <div class="between mb-3">
-          <div><h3>Sub-Head Requests Queue</h3><p class="xs">${isHeadOrSA ? 'Approve or decline requests submitted by Sub-Heads — approvals remain strictly inside Academic Head / Super Admin login.' : 'Track status of your requests sent to the Academic Head (only Head approves).'}</p></div>
+          <div><h3>Sub-Admin / Sub-Head Requests Queue</h3><p class="xs">${isHeadOrSA ? 'Approve or decline requests submitted by Sub-Admins — approvals stay strictly inside Academic Head / Super Admin login.' : 'Track status of your requests sent to the Academic Head (only Head approves).'}</p></div>
           <span class="badge b-orange">${pendReqs} Pending</span>
         </div>
         <div class="flex-col gap-2">
@@ -7286,8 +8009,8 @@ function renderChairProfilesNew() {
     body = `<div class="card">
       <div class="between flex-wrap gap-2 mb-3">
         <div>
-          <h3>Sub-Head &amp; Academic Audit Trail (Earlier → Changed To)</h3>
-          <p class="xs">Every small entity change across Timetable, Faculty Reassignments, Student Details, Holds, Joining Dates, Attendance &amp; Rules.</p>
+          <h3>Sub-Admin &amp; Academic Audit Trail (Earlier → Changed To)</h3>
+          <p class="xs">Every small entity change across Timetable, Faculty Reassignments, Student Details, Holds, Joining Dates, Attendance, Leaves &amp; Notes.</p>
         </div>
         <button type="button" class="csv-btn" data-act="ch-export-audit">${ico('download','ico-sm')}Export Audit CSV</button>
       </div>
@@ -7318,9 +8041,9 @@ function renderChairProfilesNew() {
   }
 
   return `<div class="seg mb-3">
-    <button type="button" class="${sub==='profile'?'active':''}" data-act="ch-prof-sub" data-val="profile">My Profile</button>
-    <button type="button" class="${sub==='subheads'?'active':''}" data-act="ch-prof-sub" data-val="subheads">Sub-Head Logins (6)</button>
-    <button type="button" class="${sub==='requests'?'active':''}" data-act="ch-prof-sub" data-val="requests">Sub-Head Requests (${pendReqs})</button>
+    <button type="button" class="${sub==='profile'?'active':''}" data-act="ch-prof-sub" data-val="profile">My Profile &amp; All 6 Sub-Admins</button>
+    <button type="button" class="${sub==='subheads'?'active':''}" data-act="ch-prof-sub" data-val="subheads">6 Sub-Admins / Sub-Heads</button>
+    <button type="button" class="${sub==='requests'?'active':''}" data-act="ch-prof-sub" data-val="requests">Sub-Admin Requests (${pendReqs})</button>
     <button type="button" class="${sub==='audit'?'active':''}" data-act="ch-prof-sub" data-val="audit">Update History / Audit (${(DB.updateHistory || []).length})</button>
   </div>${body}`;
 }
@@ -7545,6 +8268,120 @@ function renderChairOverlays() {
         <div class="modal-foot"><button type="button" class="btn btn-sm" data-act="ch-close-upload">Close</button></div>
       </div>
     </div>`;
+  }
+  if (S.chStuAttModalKey) {
+    const stu = chAllStudents().find(x => chKeyOf(x) === S.chStuAttModalKey);
+    if (stu) {
+      const ov = chStuAttendanceStats(stu);
+      const subRows = chStuSubjectAttendance(stu);
+      const rule = chGetRule(stu.b);
+      out += `<div class="overlay" data-act="ch-close-stu-att-popup"><div class="modal-box wide" data-stop="1">
+        <div class="modal-head">
+          <div>
+            <h3>Subject-wise Attendance — ${esc(stu.n)}</h3>
+            <p class="xs" style="color:#d2f8ef">${esc(stu.r)} • Batch ${esc(stu.b)} • Section ${esc(stu.sec)} • Joining Date: ${esc(ov.doj)}${ov.isLate?' (Late Joiner)':''}</p>
+          </div>
+          <button type="button" class="close-x" data-act="ch-close-stu-att-popup">${ico('x')}</button>
+        </div>
+        <div class="modal-body flex-col gap-3">
+          <div class="grid g-4 keep-2">
+            <div class="ch-kpi-mini"><span>Overall Attendance</span><b style="color:${ov.pct<rule.minAttendance?'#b45309':'var(--forest)'}">${ov.pct}%</b></div>
+            <div class="ch-kpi-mini"><span>Joining Date</span><b>${esc(ov.doj)}</b></div>
+            <div class="ch-kpi-mini"><span>Min Required</span><b>${rule.minAttendance}%</b></div>
+            <div class="ch-kpi-mini"><span>Batch &amp; Section</span><b>${esc(stu.b)} · Sec ${esc(stu.sec)}</b></div>
+          </div>
+          <div class="table-wrap"><table class="tbl-sm">
+            <thead><tr><th>Subject</th><th>Faculty</th><th>Post-Join Classes</th><th>Present</th><th>Absent</th><th>Pre-Join Excl.</th><th>Attendance %</th><th class="right">Status</th></tr></thead>
+            <tbody>${subRows.map(sr => {
+              const low = sr.pct < rule.minAttendance;
+              return `<tr>
+                <td><b>${esc(sr.course)}</b></td>
+                <td class="xs">${esc(sr.faculty)}</td>
+                <td class="fw-b">${sr.total}</td>
+                <td class="text-forest fw-b">${sr.present}</td>
+                <td style="color:${sr.absent>3?'#b91c1c':'#64748b'};font-weight:700">${sr.absent}</td>
+                <td class="xs muted">${sr.preJoin}</td>
+                <td><b style="color:${low?'#b45309':'var(--forest)'}">${sr.pct}%</b></td>
+                <td class="right"><span class="badge ${low?'b-orange':'b-lime'}">${low?'Below Min':'On Track'}</span></td>
+              </tr>`;
+            }).join('')}</tbody>
+          </table></div>
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="btn btn-sm" data-act="ch-open-drawer-from-att" data-val="${esc(chKeyOf(stu))}">Open Full Student Profile</button>
+          <button type="button" class="btn btn-primary btn-sm" data-act="ch-close-stu-att-popup">Close</button>
+        </div>
+      </div></div>`;
+    }
+  }
+  if (S.chLeaveDocModal) {
+    const lv = (DB.chairLeaves || []).find(x => x.id === S.chLeaveDocModal);
+    if (lv) {
+      const isImg = /^image\//.test(lv.attachmentType || '') && lv.attachmentData;
+      out += `<div class="overlay" data-act="ch-close-leave-doc"><div class="modal-box" data-stop="1">
+        <div class="modal-head"><h3>Attached Document — ${esc(lv.attachmentName)}</h3><button type="button" class="close-x" data-act="ch-close-leave-doc">${ico('x')}</button></div>
+        <div class="modal-body flex-col gap-3">
+          ${isImg
+            ? `<img src="${esc(lv.attachmentData)}" alt="${esc(lv.attachmentName)}" style="max-width:100%;border-radius:10px;border:1px solid var(--border)">`
+            : `<div class="doc-preview-frame">
+                <div class="between mb-2"><b class="text-forest">${esc(lv.type)} Supporting Document</b><span class="badge b-teal">${esc(lv.applicantRole || 'Faculty')}</span></div>
+                <p class="small"><b>File:</b> ${esc(lv.attachmentName)}</p>
+                <p class="small"><b>Applicant:</b> ${esc(lv.teacher)} ${lv.applicantId ? '(' + esc(lv.applicantId) + ')' : ''}</p>
+                <p class="small"><b>Leave Dates:</b> ${esc(lv.startDate)} to ${esc(lv.endDate)} (${lv.totalDays} day(s))</p>
+                <p class="small mt-2" style="color:var(--ink)"><b>Reason on Record:</b><br>${esc(lv.reason)}</p>
+                ${lv.attachmentData ? `<a class="btn btn-primary btn-sm mt-3" download="${esc(lv.attachmentName)}" href="${esc(lv.attachmentData)}">${ico('download','ico-sm')}Download Original File</a>` : `<p class="xs muted mt-3">Sample seeded document preview. Newly uploaded PDF/JPG/PNG files render and download directly.</p>`}
+              </div>`}
+        </div>
+        <div class="modal-foot"><button type="button" class="btn btn-primary btn-sm" data-act="ch-close-leave-doc">Close</button></div>
+      </div></div>`;
+    }
+  }
+  if (S.chViewSubModal) {
+    const { assign, sub } = S.chViewSubModal;
+    out += `<div class="overlay" data-act="ch-close-assign-modal"><div class="modal-box wide" data-stop="1">
+      <div class="modal-head"><h3>${sub ? 'Student Submission — ' + esc(sub.studentName) : 'Assignment Details — ' + esc(assign.title)}</h3><button type="button" class="close-x" data-act="ch-close-assign-modal">${ico('x')}</button></div>
+      <div class="modal-body flex-col gap-3">
+        <div class="grid g-3">
+          <div class="ch-kpi-mini"><span>Subject</span><b>${esc(assign.subject)}</b></div>
+          <div class="ch-kpi-mini"><span>Section &amp; Due Date</span><b>${assign.section==='All'?'All Secs':'Sec '+esc(assign.section)} • ${esc(assign.due)}</b></div>
+          <div class="ch-kpi-mini"><span>Max Marks</span><b>${assign.maxMarks || 20} marks</b></div>
+        </div>
+        <div class="doc-preview-frame">
+          <b>${esc(assign.title)}</b>
+          <div class="xs muted mt-1">Assigned by: ${esc(assign.assignedBy || assign.teacher)} • Faculty: ${esc(assign.teacher)}</div>
+          <p class="small mt-2" style="color:var(--ink)">${esc(assign.instructions || 'No instructions added.')}</p>
+          ${assign.fileName ? (assign.fileData ? `<a class="btn btn-xs btn-primary mt-2" download="${esc(assign.fileName)}" href="${esc(assign.fileData)}">${ico('download','ico-sm')}Download Brief: ${esc(assign.fileName)}</a>` : `<div class="badge b-gray mt-2">${ico('file','ico-sm')}${esc(assign.fileName)}</div>`) : ''}
+        </div>
+        ${sub ? `<div class="doc-preview-frame" style="background:#f3fbf8;border-color:#9bd6cd">
+          <div class="between mb-1"><b class="text-forest">Uploaded by ${esc(sub.studentName)} (${esc(sub.rollNo)}) · Sec ${esc(sub.section)}</b><span class="badge b-lime">${fmtISTDateTime(sub.uploadedAt)}</span></div>
+          <p class="small"><b>File:</b> ${esc(sub.fileName)}</p>
+          ${sub.remark ? `<p class="small mt-1"><b>Student Remark:</b> ${esc(sub.remark)}</p>` : ''}
+          ${sub.fileData ? `<a class="btn btn-primary btn-sm mt-2" download="${esc(sub.fileName)}" href="${esc(sub.fileData)}">${ico('download','ico-sm')}Download Submission</a>` : `<p class="xs muted mt-2">Sample submission preview — real student file uploads render download links directly.</p>`}
+        </div>` : `<div class="table-wrap"><table class="tbl-sm">
+          <thead><tr><th>Sec</th><th>Student</th><th>File</th><th>Uploaded (IST)</th></tr></thead>
+          <tbody>${(assign.submissions || []).map(x => `<tr><td>Sec ${esc(x.section)}</td><td><b>${esc(x.studentName)}</b> (${esc(x.rollNo)})</td><td class="xs">${esc(x.fileName)}</td><td class="xs">${fmtISTDateTime(x.uploadedAt)}</td></tr>`).join('') || `<tr><td colspan="4" class="small" style="text-align:center;padding:16px">No student uploads yet.</td></tr>`}</tbody>
+        </table></div>`}
+      </div>
+      <div class="modal-foot"><button type="button" class="btn btn-primary btn-sm" data-act="ch-close-assign-modal">Close</button></div>
+    </div></div>`;
+  }
+  if (S.chEditSubAdminId) {
+    const sh = (DB.subHeads || []).find(x => x.id === S.chEditSubAdminId);
+    if (sh) {
+      out += `<div class="overlay" data-act="ch-close-edit-subadmin"><form id="edit-subadmin-form" class="modal-box" data-id="${esc(sh.id)}" data-stop="1">
+        <div class="modal-head"><h3>Edit Sub-Admin — ${esc(sh.id)}</h3><button type="button" class="close-x" data-act="ch-close-edit-subadmin">${ico('x')}</button></div>
+        <div class="modal-body grid g-2">
+          <label class="fld">Full Name *<input name="name" value="${esc(sh.name)}" required></label>
+          <label class="fld">Official Email *<input name="email" type="email" value="${esc(sh.email)}" required></label>
+          <label class="fld">Phone Number<input name="phone" value="${esc(sh.phone || '')}"></label>
+          <label class="fld">Sections Handled<input name="sections" value="${esc(sh.sections || '')}"></label>
+          <label class="fld" style="grid-column:1/-1">Portfolio / Responsibility<input name="portfolio" value="${esc(sh.portfolio || '')}"></label>
+          <label class="fld" style="grid-column:1/-1">Office Desk / Cabin<input name="desk" value="${esc(sh.desk || '')}"></label>
+          <label class="fld" style="grid-column:1/-1">Assigned Modules (comma-separated)<input name="modules" value="${esc((sh.modules || []).join(', '))}"></label>
+        </div>
+        <div class="modal-foot"><button type="button" class="btn btn-sm" data-act="ch-close-edit-subadmin">Cancel</button><button type="submit" class="btn btn-primary btn-sm">Save Sub-Admin</button></div>
+      </form></div>`;
+    }
   }
   if (S.chTtModal) {
     const m = S.chTtModal;
@@ -7898,10 +8735,10 @@ function liveAssistantAnswer(rawQ) {
     }
 
     // 8. Classes & Teachers
-    if (/lock|marks split/.test(low)) {
+    if (/lock|marks split|split/.test(low)) {
       const lk = DB.chairSubjects.filter(s => s.locked).length;
-      if (isChair) S.chClassesSub = 'subjects';
-      return { text: `${lk} of ${DB.chairSubjects.length} subjects have locked marks. Opened Classes and Subjects so you can lock, unlock, or edit marks split.`, go: isChair ? 'ch-classes' : 'manage-faculty', resetScroll: true };
+      if (isChair) S.chMarksSub = 'split';
+      return { text: `${lk} of ${DB.chairSubjects.length} subjects have locked marks. Opened Marks & Split.`, go: isChair ? 'ch-marks' : 'manage-faculty', resetScroll: true };
     }
     if (/teacher|faculty/.test(low)) {
       if (isChair) S.chClassesSub = 'teachers';
@@ -9092,6 +9929,56 @@ ${n.body || ''}`;
 
     // Unified Academic Head (6-tab)
     case 'ch-syl-term': S.chSylTerm = Number(val); render(); break;
+    case 'ch-home-chart': S.chHomeChartMode = val === 'default' ? 'default' : (S.chHomeChartMode === val ? 'default' : val); render(); break;
+    case 'ch-jump-fac-dept': S.facDeptFilter = val === 'Added faculty' ? 'Added / Visiting Faculty' : val; S.chClassesSub = 'fac-subj'; S.page = 'ch-classes'; window.scrollTo(0, 0); render(); break;
+    case 'ch-fac-view': S.chFacView = val; render(); break;
+    case 'ch-view-fac-tt': S.chTtMode = 'faculty'; S.chTtFac = val; S.page = 'ch-timetable'; window.scrollTo(0, 0); render(); break;
+    case 'ch-open-stu-att-popup': S.chStuAttModalKey = val; render(); break;
+    case 'ch-close-stu-att-popup': S.chStuAttModalKey = null; render(); break;
+    case 'ch-open-drawer-from-att': S.chStuAttModalKey = null; S.chDrawerKey = val; S.chDrawerTab = 'profile'; render(); break;
+    case 'ch-leave-role-filt': S.chLeaveRoleFilter = val; render(); break;
+    case 'ch-leave-tab': S.chLeaveTab = val; render(); break;
+    case 'view-leave-doc': S.chLeaveDocModal = val; render(); break;
+    case 'ch-close-leave-doc': S.chLeaveDocModal = null; render(); break;
+    case 'ch-export-leaves': Csv.download('ISBM_Leave_Requests', (DB.chairLeaves || []).map(l => ({ ID: l.id, Applicant: l.teacher, Role: l.applicantRole||'Faculty', ApplicantID: l.applicantId||'', Type: l.type, Start: l.startDate, End: l.endDate, Days: l.totalDays, ApprovedDays: l.approvedDays ?? '', Status: l.status, Attachment: l.attachmentName||'', Reason: l.reason }))); break;
+    case 'ch-export-leave-history': {
+      const hRows = [];
+      (DB.chairLeaves || []).forEach(lv => (lv.history || []).forEach(h => hRows.push({ LeaveID: lv.id, Applicant: lv.teacher, Role: lv.applicantRole||'Faculty', Action: h.action, By: h.by, ByRole: h.role, Note: h.note, TimeIST: fmtISTDateTime(h.at) })));
+      Csv.download('ISBM_Leave_Action_History', hRows); break;
+    }
+    case 'ch-spec-chart-pick': S.chSpecChartPick = val; render(); break;
+    case 'ch-tt-mode': S.chTtMode = val; render(); break;
+    case 'ch-assign-sec': S.chAssignSec = val; render(); break;
+    case 'ch-view-assign': {
+      const a = (DB.studentAssignments || []).find(x => x.id === val);
+      if (a) { S.chViewSubModal = { assign: a, sub: null }; render(); }
+      break;
+    }
+    case 'ch-view-assign-sub': {
+      const a = (DB.studentAssignments || []).find(x => x.id === el.dataset.aid);
+      const s = a?.submissions?.find(x => x.id === el.dataset.sid);
+      if (a && s) { S.chViewSubModal = { assign: a, sub: s }; render(); }
+      break;
+    }
+    case 'ch-close-assign-modal': S.chViewSubModal = null; render(); break;
+    case 'ch-export-assign-subs': {
+      const sRows = [];
+      (DB.studentAssignments || []).forEach(a => (a.submissions || []).forEach(s => sRows.push({ Section: s.section, RollNo: s.rollNo, Student: s.studentName, Subject: s.subject||a.subject, Assignment: a.title, File: s.fileName, UploadedIST: fmtISTDateTime(s.uploadedAt), Status: s.status })));
+      Csv.download('ISBM_Assignment_Submissions', sRows); break;
+    }
+    case 'ch-edit-subadmin': S.chEditSubAdminId = val; render(); break;
+    case 'ch-close-edit-subadmin': S.chEditSubAdminId = null; render(); break;
+    case 'ch-toggle-subadmin': {
+      if (!perms().canApproveSubHeadReq) return;
+      const sh = (DB.subHeads || []).find(x => x.id === val);
+      if (sh) {
+        const prev = sh.active === false ? 'Paused' : 'Active';
+        sh.active = sh.active === false ? true : false;
+        logEntityChange('Profile Management', `${sh.id} ${sh.name}`, 'Account Status', prev, sh.active ? 'Active' : 'Paused');
+        saveDB(); toast(`${sh.name} ${sh.active ? 'activated' : 'paused'}.`); render();
+      }
+      break;
+    }
     case 'ch-att-sub': S.chAttSub = val; render(); break;
     case 'ch-att-mark': S.chAttDraft[el.dataset.roll] = val; render(); break;
     case 'ch-att-all-p': {
@@ -9171,7 +10058,7 @@ ${n.body || ''}`;
     case 'ch-jump-major': chResetStuFiltersOnly(); S.chStuMajor = val; S.page = 'ch-students'; window.scrollTo(0, 0); render(); break;
     case 'ch-jump-sec': chResetStuFiltersOnly(); S.chStuSection = val; S.page = 'ch-students'; window.scrollTo(0, 0); render(); break;
     case 'ch-jump-gender': chResetStuFiltersOnly(); S.chStuGender = val; S.page = 'ch-students'; window.scrollTo(0, 0); render(); break;
-    case 'ch-jump-teachers': S.chClassesSub = 'teachers'; S.page = 'ch-classes'; window.scrollTo(0, 0); render(); break;
+    case 'ch-jump-teachers': S.chClassesSub = 'fac-subj'; S.facDeptFilter = ''; S.page = 'ch-classes'; window.scrollTo(0, 0); render(); break;
     case 'ch-jump-requests': S.page = 'ch-leaves'; window.scrollTo(0, 0); render(); break;
     case 'ch-jump-marks': S.chResFilter = val || 'ALL'; S.page = 'ch-results'; window.scrollTo(0, 0); render(); break;
     case 'ch-stu-pill': S.chStuPill = val; S.chPageNum = 1; render(); break;
@@ -9313,7 +10200,7 @@ ${n.body || ''}`;
     case 'export-one-res-csv': { const i = Number(val); const st = DB.academicStudents[i]; const pr = acadProgress(i); Csv.download(st.id + '-results-T' + S.term, termRecords(S.term, i).map(r => ({ ID: st.id, Name: st.name, Section: st.section, Trimester: S.term, Subject: r.name, Internal: r.internal, End: r.end, Total: r.total, Grade: r.letter, Points: r.points, Status: r.published?'Published':'Provisional', CGPA: pr.gpa }))); break; }
     case 'export-sec-res-csv': { const rows = DB.academicStudents.flatMap((st, i) => st.section === val ? termRecords(S.term, i).map(r => ({ ID: st.id, Name: st.name, Section: st.section, Trimester: S.term, Subject: r.name, Internal: r.internal, End: r.end, Total: r.total, Grade: r.letter, Points: r.points, Status: r.published?'Published':'Provisional', CGPA: acadProgress(i).gpa })) : []); Csv.download('section-' + val + '-T' + S.term, rows); break; }
     case 'export-marks-csv': Csv.download(S.marksCourse + '-' + S.marksSection + '-T' + S.term, DB.academicStudents.filter(s => s.section === S.marksSection).map(s => ({ ID: s.id, Name: s.name, Section: S.marksSection, Subject: S.marksCourse, Trimester: S.term, ...(DB.courseResults[[S.term, S.marksCourse, s.id].join(',')] || { internal: '', end: '', total: '' }) }))); break;
-    case 'export-spec-req-csv': Csv.download('specializations', DB.specializationRequests.map(r => ({ ...r, submittedIST: fmtISTDateTime(r.submitted), reviewedIST: r.reviewed ? fmtISTDateTime(r.reviewed) : '' }))); break;
+    case 'export-spec-req-csv': Csv.download('specializations', DB.specializationRequests.map(r => ({ ID: r.id, StudentID: r.student, Name: r.name, Section: r.section, Term: 'T'+r.term, '1': r.major, '2': r.minor, Status: r.status, submittedIST: fmtISTDateTime(r.submitted), reviewedIST: r.reviewed ? fmtISTDateTime(r.reviewed) : '' }))); break;
     case 'export-tasks-csv': Csv.download('faculty-tasks', DB.facultyTasks.map(t => ({ ID: t.id, Title: t.title, Faculty: t.faculty, Course: t.course, Section: t.section, DueDate: t.dueDate, Priority: t.priority, Status: t.status, Remark: t.remark || '', UpdatedIST: fmtISTDateTime(t.updatedAt) }))); break;
     case 'export-punch-csv': { const own = S.role === 'faculty' ? 'faculty:' + S.activeTeacher : 'student:' + getCurrentStudentRecord().id; Csv.download('punches-T' + S.term, DB.punches.filter(p => p.owner === own && p.term === S.term).map(r => ({ Account: own, Term: r.term, Section: r.group, Subject: r.course, InIST: fmtISTDateTime(r.start), OutIST: r.out ? fmtISTDateTime(r.out) : 'In progress' }))); break; }
     case 'export-chair-att-csv': Csv.download('attendance-T' + S.term, [...DB.academicStudents.map(s => ({ Type: 'Student', Section: s.section, Name: s.name, ID: s.id, Sessions: DB.punches.filter(p => p.owner==='student:'+s.id && p.term===S.term).length })), ...allStaff().map(f => ({ Type: 'Faculty', Section: '', Name: f, ID: '', Sessions: DB.punches.filter(p => p.owner==='faculty:'+f && p.term===S.term).length }))]); break;
@@ -9476,6 +10363,26 @@ document.addEventListener('change', (e) => {
     case 'pl-status-f': S.plStatusFilter = el.value; render(); break;
     case 'pl-sort-f': S.plSort = el.value; render(); break;
     case 'pick-subhead': S.activeSubHeadId = el.value; render(); break;
+    case 'ch-tt-fac': S.chTtFac = el.value; render(); break;
+    case 'ch-assign-subj': S.chAssignSubj = el.value; render(); break;
+    case 'notes-subj-f': S.notesSubjFilter = el.value; render(); break;
+    case 'notes-fac-f': S.notesFacFilter = el.value; render(); break;
+    case 'assign-brief-file': {
+      const f = el.files?.[0];
+      if (!f) { S.chAssignAttach = { name: '', type: '', data: '' }; render(); break; }
+      if (f.size > 3 * 1024 * 1024) { toast('File must be 3 MB or smaller.', 'red'); el.value = ''; break; }
+      const r = new FileReader();
+      r.onload = () => { S.chAssignAttach = { name: f.name, type: f.type, data: r.result }; toast('Attached brief: ' + f.name); render(); };
+      r.readAsDataURL(f); break;
+    }
+    case 'stu-assign-file': {
+      const f = el.files?.[0], aid = el.dataset.id;
+      if (!f || !aid) break;
+      if (f.size > 3 * 1024 * 1024) { toast('File must be 3 MB or smaller.', 'red'); el.value = ''; break; }
+      const r = new FileReader();
+      r.onload = () => { S.chAssignSubFile[aid] = { name: f.name, type: f.type, data: r.result }; toast('Selected: ' + f.name); render(); };
+      r.readAsDataURL(f); break;
+    }
     case 'ch-att-batch': S.chAttBatch = el.value; S.chAttDraft = {}; render(); break;
     case 'ch-att-sec': S.chAttSec = el.value; S.chAttDraft = {}; render(); break;
     case 'ch-att-course': S.chAttCourse = el.value; render(); break;
@@ -9546,7 +10453,7 @@ document.addEventListener('input', (e) => {
   if (!act) return;
   if (el.name === 'loginId') { S.loginId = el.value; return; }
   if (el.name === 'loginPw') { S.loginPw = el.value; return; }
-  const map = { 'adm-search': 'admSearch', 'stu-search': 'stuSearch', 'fac-search': 'facSearch', 'fac-course-search': 'facCourseSearch', 'syl-search': 'syllabusQuery', 'notes-search': 'notesSearch', 'pl-search': 'plSearch', 'att-ov-search': 'attOvSearch', 'att-hist-search': 'attHistSearch', 'exam-search': 'examSearch', 'res-search': 'resSearch', 'res-subj-search': 'resSubjSearch', 'marks-search': 'marksSearch', 'spec-req-search': 'specReqSearch', 'task-search': 'taskSearch', 'cal-search': 'calSearch', 'acad-spec-search': 'acadSpecSearch', 'tt-search': 'ttSearch', 'ch-stu-search': 'chStuSearch', 'ch-res-search': 'chResSearch', 'ch-att-stu-search': 'chAttStuSearch', 'ch-audit-search': 'chAuditSearch' };
+  const map = { 'adm-search': 'admSearch', 'stu-search': 'stuSearch', 'fac-search': 'facSearch', 'fac-course-search': 'facCourseSearch', 'syl-search': 'syllabusQuery', 'notes-search': 'notesSearch', 'pl-search': 'plSearch', 'att-ov-search': 'attOvSearch', 'att-hist-search': 'attHistSearch', 'exam-search': 'examSearch', 'res-search': 'resSearch', 'res-subj-search': 'resSubjSearch', 'marks-search': 'marksSearch', 'spec-req-search': 'specReqSearch', 'task-search': 'taskSearch', 'cal-search': 'calSearch', 'acad-spec-search': 'acadSpecSearch', 'tt-search': 'ttSearch', 'ch-stu-search': 'chStuSearch', 'ch-res-search': 'chResSearch', 'ch-fac-search': 'chFacSearch', 'ch-att-mark-search': 'chAttMarkSearch', 'ch-att-stu-search': 'chAttStuSearch', 'ch-att-fac-search': 'chAttFacSearch', 'ch-att-mail-search': 'chAttMailSearch', 'ch-leave-search': 'chLeaveSearch', 'ch-assign-search': 'chAssignSearch', 'ch-audit-search': 'chAuditSearch' };
   if (map[act]) {
     S[map[act]] = el.value;
     const pos = el.selectionStart;
@@ -9598,37 +10505,56 @@ document.addEventListener('submit', (e) => {
     const startDate = f.elements.startDate.value, endDate = f.elements.endDate.value;
     const totalDays = calcLeaveDays(startDate, endDate);
     if (!totalDays) { toast('End date must be on or after start date.', 'orange'); return; }
+    const isStu = S.role === 'student';
+    const curStu = isStu ? getCurrentStudentRecord() : null;
+    const applicantName = isStu ? curStu.name : S.activeTeacher;
+    const applicantRole = isStu ? 'Student' : 'Faculty';
+    const applicantId = isStu ? curStu.id : 'FAC';
+    const dept = isStu ? `Section ${curStu.section}` : 'Faculty';
     const lv = {
-      id: uid('LV'), teacher: S.activeTeacher, dept: 'Faculty',
+      id: uid('LV'), applicantRole, applicantId, section: isStu ? curStu.section : '',
+      teacher: applicantName, dept,
       type: f.elements.type.value, startDate, endDate, totalDays,
-      approvedDays: null, approvedDates: '', backupFaculty: f.elements.backupFaculty.value || '',
+      approvedDays: null, approvedDates: '', backupFaculty: (!isStu && f.elements.backupFaculty?.value) || '',
       reason: f.elements.reason.value.trim(),
       attachmentName: S.chLeaveAttach.name || '', attachmentType: S.chLeaveAttach.type || '', attachmentData: S.chLeaveAttach.data || '',
       status: 'Pending Head', headComment: '', saComment: '',
-      comments: [{ id: uid('CMT'), by: S.activeTeacher, role: 'Faculty', text: `Applied for ${totalDays} day(s)${S.chLeaveAttach.name ? ' (attachment: ' + S.chLeaveAttach.name + ')' : ''}.`, at: new Date().toISOString() }],
+      comments: [{ id: uid('CMT'), by: applicantName, role: applicantRole, text: `Applied for ${totalDays} day(s)${S.chLeaveAttach.name ? ' (attachment: ' + S.chLeaveAttach.name + ')' : ''}.`, at: new Date().toISOString() }],
+      history: [{ action: 'Submitted', by: applicantName, role: applicantRole, note: `Applied for ${totalDays} day(s) (${f.elements.type.value})${S.chLeaveAttach.name ? ' with ' + S.chLeaveAttach.name : ''}`, at: new Date().toISOString() }],
       createdAt: new Date().toISOString(), updatedAt: new Date().toISOString()
     };
     DB.chairLeaves.unshift(lv);
-    logEntityChange('Leave Requests', `${lv.teacher} (${lv.type})`, 'Submitted', 'None', `${totalDays} day(s): ${startDate} to ${endDate}`, lv.reason);
+    logEntityChange('Leave Requests', `${lv.teacher} (${applicantRole} · ${lv.type})`, 'Submitted', 'None', `${totalDays} day(s): ${startDate} to ${endDate}`, lv.reason);
     S.chLeaveAttach = { name: '', type: '', data: '' }; saveDB();
-    toast('Leave request submitted to Academic Head!', 'lime'); render(); return;
+    toast(`${applicantRole} leave request submitted!`, 'lime'); render(); return;
   }
   if (f.classList.contains('leave-head-form')) {
     const lv = DB.chairLeaves.find(x => x.id === f.dataset.id); if (!lv) return;
-    const dec = e.submitter?.value || 'forward';
+    const dec = e.submitter?.value || 'approve';
     const recDays = Math.min(lv.totalDays, Math.max(1, Number(f.elements.recDays.value) || lv.totalDays));
     const headComment = f.elements.headComment.value.trim();
     const prev = lv.status;
-    if (dec === 'decline') {
-      lv.status = 'Declined'; lv.headComment = headComment || 'Declined by Academic Head.';
+    if (!Array.isArray(lv.history)) lv.history = [];
+    if (dec === 'approve') {
+      const partial = recDays < lv.totalDays;
+      lv.status = partial ? 'Partially Approved' : 'Approved';
+      lv.approvedDays = recDays;
+      lv.approvedDates = `${recDays} of ${lv.totalDays} day(s) approved by Academic Head`;
+      lv.headComment = headComment || lv.approvedDates;
+      lv.history.push({ action: lv.status, by: currentActor().name, role: currentActor().role, note: lv.headComment, at: new Date().toISOString() });
+      logEntityChange('Leave Requests', `${lv.teacher} (${lv.id})`, 'Head Direct Approval', prev, `${lv.status} (${recDays}/${lv.totalDays}d)`, lv.headComment);
+    } else if (dec === 'decline') {
+      lv.status = 'Declined'; lv.approvedDays = 0; lv.headComment = headComment || 'Declined by Academic Head.';
+      lv.history.push({ action: 'Declined', by: currentActor().name, role: currentActor().role, note: lv.headComment, at: new Date().toISOString() });
       logEntityChange('Leave Requests', `${lv.teacher} (${lv.id})`, 'Head Decision', prev, 'Declined', lv.headComment);
     } else {
       lv.status = 'Forwarded to Super Admin'; lv.approvedDays = recDays; lv.headComment = headComment || `Recommending ${recDays} of ${lv.totalDays} day(s).`;
+      lv.history.push({ action: 'Forwarded to Super Admin', by: currentActor().name, role: currentActor().role, note: lv.headComment, at: new Date().toISOString() });
       logEntityChange('Leave Requests', `${lv.teacher} (${lv.id})`, 'Head Forward', prev, `Forwarded (Rec: ${recDays}/${lv.totalDays} days)`, lv.headComment);
     }
     lv.comments.push({ id: uid('CMT'), by: currentActor().name, role: currentActor().role, text: lv.headComment, at: new Date().toISOString() });
     lv.updatedAt = new Date().toISOString(); saveDB();
-    toast(dec === 'decline' ? 'Leave declined.' : 'Forwarded to Super Admin!', dec === 'decline' ? 'orange' : 'lime'); render(); return;
+    toast(dec === 'decline' ? 'Leave declined.' : dec === 'approve' ? `Leave ${lv.status}!` : 'Forwarded to Super Admin!', dec === 'decline' ? 'orange' : 'lime'); render(); return;
   }
   if (f.classList.contains('leave-sa-form')) {
     const lv = DB.chairLeaves.find(x => x.id === f.dataset.id); if (!lv) return;
@@ -9648,6 +10574,8 @@ document.addEventListener('submit', (e) => {
       lv.saComment = saComment || `Approved ${appDays} of ${lv.totalDays} day(s).`;
       logEntityChange('Leave Requests', `${lv.teacher} (${lv.id})`, 'Final Decision', prev, `${lv.status} (${appDays}/${lv.totalDays}d)`, lv.saComment);
     }
+    if (!Array.isArray(lv.history)) lv.history = [];
+    lv.history.push({ action: lv.status, by: currentActor().name, role: currentActor().role, note: lv.saComment, at: new Date().toISOString() });
     lv.comments.push({ id: uid('CMT'), by: currentActor().name, role: currentActor().role, text: lv.saComment, at: new Date().toISOString() });
     lv.updatedAt = new Date().toISOString(); saveDB();
     toast(`Leave marked ${lv.status}.`, dec === 'decline' ? 'orange' : 'lime'); render(); return;
@@ -9683,16 +10611,51 @@ document.addEventListener('submit', (e) => {
   }
   if (f.id === 'add-assignment-form') {
     const sec = f.elements.section.value;
-    const totSec = chAllStudents().filter(s => s.b === (S.chBatch === 'All' ? '2025-27' : S.chBatch) && s.sec === sec).length || 75;
+    const totSec = sec === 'All' ? chBatchRows().length : (chAllStudents().filter(s => s.b === (S.chBatch === 'All' ? '2025-27' : S.chBatch) && s.sec === sec).length || 75);
+    const act = currentActor();
     const rec = {
       id: uid('AS'), term: S.term, title: f.elements.title.value.trim(), subject: f.elements.subject.value,
-      section: sec, teacher: f.elements.teacher.value, due: f.elements.due.value,
+      section: sec, teacher: f.elements.teacher.value, assignedBy: `${act.name} (${act.role})`, due: f.elements.due.value,
       maxMarks: Number(f.elements.maxMarks.value) || 20, submitted: 0, total: totSec, status: 'Open',
-      instructions: f.elements.instructions.value.trim()
+      fileName: S.chAssignAttach.name || '', fileType: S.chAssignAttach.type || '', fileData: S.chAssignAttach.data || '',
+      instructions: f.elements.instructions.value.trim(),
+      submissions: []
     };
     DB.studentAssignments.unshift(rec);
-    logEntityChange('Assignments', `${rec.title} (Sec ${sec})`, 'Assignment Published', 'None', `Due ${rec.due} · Max ${rec.maxMarks} marks`);
-    saveDB(); toast('Assignment published!', 'lime'); render(); return;
+    logEntityChange('Assignments', `${rec.title} (${sec==='All'?'All Secs':'Sec '+sec})`, 'Assignment Published', 'None', `Due ${rec.due} · Max ${rec.maxMarks} marks`);
+    S.chAssignAttach = { name: '', type: '', data: '' }; saveDB();
+    toast('Assignment published!', 'lime'); render(); return;
+  }
+  if (f.classList.contains('stu-upload-assign-form')) {
+    const aid = f.dataset.id;
+    const a = (DB.studentAssignments || []).find(x => x.id === aid); if (!a) return;
+    const stu = getCurrentStudentRecord();
+    const fl = S.chAssignSubFile[aid] || {};
+    const fname = fl.name || `${stu.name.replace(/\s+/g,'_')}_${a.subject.replace(/\s+/g,'_')}.pdf`;
+    const subRec = {
+      id: uid('SUBM'), rollNo: stu.id, studentName: stu.name, section: stu.section, subject: a.subject,
+      fileName: fname, fileType: fl.type || 'application/pdf', fileData: fl.data || '',
+      remark: f.elements.remark?.value?.trim() || '', uploadedAt: new Date().toISOString(), status: 'Submitted'
+    };
+    if (!Array.isArray(a.submissions)) a.submissions = [];
+    a.submissions.unshift(subRec);
+    a.submitted = Math.max(a.submitted || 0, a.submissions.length);
+    delete S.chAssignSubFile[aid];
+    logEntityChange('Assignments', `${a.title}`, 'Student Submission', 'Not Submitted', `${stu.name} (${stu.id}, Sec ${stu.section}) uploaded ${fname}`);
+    saveDB(); toast(`Submitted "${fname}"!`, 'lime'); render(); return;
+  }
+  if (f.id === 'edit-subadmin-form') {
+    const sh = (DB.subHeads || []).find(x => x.id === f.dataset.id); if (!sh) return;
+    const prev = `${sh.name} · ${sh.email} · ${sh.portfolio}`;
+    sh.name = f.elements.name.value.trim() || sh.name;
+    sh.email = f.elements.email.value.trim() || sh.email;
+    sh.phone = f.elements.phone.value.trim();
+    sh.sections = f.elements.sections.value.trim();
+    sh.portfolio = f.elements.portfolio.value.trim();
+    sh.desk = f.elements.desk.value.trim();
+    sh.modules = f.elements.modules.value.split(',').map(x => x.trim()).filter(Boolean);
+    logEntityChange('Profile Management', `${sh.id} Sub-Admin`, 'Details Updated', prev, `${sh.name} · ${sh.email} · ${sh.portfolio}`);
+    saveDB(); S.chEditSubAdminId = null; toast(`Updated ${sh.id} (${sh.name})!`, 'lime'); render(); return;
   }
   if (f.id === 'chair-profile-form') {
     const patch = { name: f.elements.name.value.trim(), email: f.elements.email.value.trim(), phone: f.elements.phone.value.trim(), cabin: f.elements.cabin.value.trim(), department: f.elements.department.value.trim() };
@@ -9910,8 +10873,8 @@ document.addEventListener('submit', (e) => {
       section: f.elements.section?.value || 'All',
       title: f.elements.title.value.trim(),
       body: f.elements.body.value.trim(),
-      uploadedBy: S.role === 'faculty' ? S.activeTeacher : ROLE_META[S.role].defaultName,
-      uploadedByRole: ROLE_META[S.role].label,
+      uploadedBy: currentActor().name,
+      uploadedByRole: currentActor().role,
       uploadedAt: new Date().toISOString(),
       fileName: S.noteFileName || '',
       fileType: S.noteFileType || '',
@@ -9927,7 +10890,7 @@ document.addEventListener('submit', (e) => {
     } else {
       toast(`Exam note "${rec.title}" published!`, 'lime');
     }
-    logAudit(ROLE_META[S.role].label, `Uploaded exam notes: ${rec.title} (${rec.subject}, T${rec.term}).`);
+    logEntityChange('Syllabus', `${rec.subject} (T${rec.term}, Sec ${rec.section})`, 'Note Uploaded', '—', `${rec.title}${rec.fileName ? ' ['+rec.fileName+']' : ''}`);
     S.noteFileName = ''; S.noteFileType = ''; S.noteFileData = ''; S.showNoteUpload = false;
     render(); return;
   }
@@ -10053,7 +11016,7 @@ setInterval(() => {
   if (!['acad-dashboard','timetable','exams','calendar'].includes(S.page)) return;
   const ae = document.activeElement;
   if (ae && ['INPUT','TEXTAREA','SELECT'].includes(ae.tagName)) return;
-  if (S.modal || S.examModal || S.showNoteUpload || S.showAddEvent || S.chDrawerKey || S.chMarksheetKey || S.chSplitEditId || S.chUploadModal || S.voiceListening) return;
+  if (S.modal || S.examModal || S.showNoteUpload || S.showAddEvent || S.chDrawerKey || S.chMarksheetKey || S.chSplitEditId || S.chUploadModal || S.chStuAttModalKey || S.chLeaveDocModal || S.chViewSubModal || S.chEditSubAdminId || S.voiceListening) return;
   render();
 }, 30000);
 
@@ -10073,7 +11036,7 @@ document.addEventListener('keydown', (e) => {
     if (S.chAddHoldOpen) { S.chAddHoldOpen = false; render(); return; }
     if (S.chDrawerKey || S.chMarksheetKey || S.chSplitEditId || S.chMoveTermModal || S.chUploadModal || S.modal || S.specModal || S.acadSpecModal || S.examModal || S.jdDriveId || S.drawerStudentId) {
       S.chDrawerKey = null; S.chMarksheetKey = null; S.chSplitEditId = null; S.chSplitDraft = null;
-      S.chMoveTermModal = false; S.chUploadModal = false; S.chTtModal = null; S.chAttEmailModal = null; S.modal = null; S.specModal = null;
+      S.chMoveTermModal = false; S.chUploadModal = false; S.chTtModal = null; S.chAttEmailModal = null; S.chStuAttModalKey = null; S.chLeaveDocModal = null; S.chViewSubModal = null; S.chEditSubAdminId = null; S.modal = null; S.specModal = null;
       S.acadSpecModal = null; S.examModal = null; S.jdDriveId = null; S.drawerStudentId = null;
       render();
     }
